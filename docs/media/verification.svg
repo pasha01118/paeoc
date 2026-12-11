@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 314" role="img" aria-labelledby="title desc">
+  <title id="title">PAEOC responsive test coverage</title>
+  <desc id="desc">Three phone widths, three tablet widths and two desktop widths each exercised all 17 sections. That is 136 viewport-section checks across eight viewports.</desc>
+  <rect x="1" y="1" width="958" height="312" rx="25" fill="#131322" stroke="#53446a" stroke-width="2"/>
+  <g font-family="system-ui,sans-serif">
+    <text x="36" y="51" fill="#f2eeff" font-size="28" font-weight="750">Responsive verification</text>
+    <text x="36" y="79" fill="#c9bfdc" font-size="16">Chromium · eight viewport profiles</text>
+    <g fill="#201c33"><rect x="36" y="105" width="280" height="134" rx="15"/><rect x="340" y="105" width="280" height="134" rx="15"/><rect x="644" y="105" width="280" height="134" rx="15"/></g>
+    <g font-size="19" font-weight="700" fill="#ded2fa"><text x="55" y="136">Phone</text><text x="359" y="136">Tablet</text><text x="663" y="136">Desktop</text></g>
+    <g font-size="17" fill="#e2dbed"><text x="55" y="168">320 · 390 · 430 px</text><text x="359" y="168">768 · 820 · 1024 px</text><text x="663" y="168">1280 · 1440 px</text></g>
+    <g font-size="35" font-weight="800" fill="#ffae7b"><text x="55" y="217">51</text><text x="359" y="217">51</text><text x="663" y="217">34</text></g>
+    <g font-size="15" fill="#c9bfdc"><text x="108" y="215">section checks</text><text x="412" y="215">section checks</text><text x="716" y="215">section checks</text></g>
+    <text x="36" y="281" fill="#e6dafe" font-size="19" font-weight="650">17 sections × 8 viewports = 136 checks</text>
+  </g>
+</svg>

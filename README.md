@@ -1,52 +1,208 @@
-# PAEOC frontend
+<p align="center">
+  <a href="#launch-paeoc"><img src="docs/media/paeoc-landing.svg" alt="PAEOC landing preview showing the simulated Command Center" width="1080"></a>
+</p>
 
-Personal AI Engineering Operations Center is a frontend simulation. The supplied dashboard and its 17 operational sections run as a static Next.js export. Changes made through the mock controls last for the browser session and reset on reload.
+<h1 align="center">Personal AI Engineering Operations Center</h1>
 
-## Run the project
+<p align="center">An interactive engineering operations dashboard for exploring repositories, releases, and human-reviewed AI missions in one simulated workspace.</p>
 
-Use Node.js 20.9 or later and npm.
+<p align="center">
+  <a href="#launch-paeoc">Quick start</a> ·
+  <a href="#workspace-tour">Workspace</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#verification">Verification</a> ·
+  <a href="#development-roadmap">Roadmap</a>
+</p>
 
-```sh
+## Overview
+
+PAEOC brings source control, delivery, security, infrastructure, and agent operations into a single interface. Start in the **Command Center**, inspect a repository or pipeline, queue a simulated AI mission, and move to **Notifications & Approvals** to rehearse a human review.
+
+The responsive Next.js app ships as a static site. All repositories, missions, incidents, metrics, and integrations shown in the dashboard are fixtures. Supported actions update data in browser memory and reset on reload. Normal use requires no account, API key, backend, or database.
+
+> The animated SVG above is an illustration of the app. Select it to jump to the local launch instructions.
+
+## Launch PAEOC
+
+### Prerequisites
+
+| Requirement | When you need it | Check |
+| --- | --- | --- |
+| Git | Clone the repository | `git --version` |
+| Node.js **20.9+** and npm | Install, develop, and build | `node --version` and `npm --version` |
+| Python **3** | Serve the static export locally and run browser tests | `python3 --version` |
+| Chromium | Run the Playwright suite | Install through Playwright below |
+
+Use a supported Node.js LTS release that meets the minimum. On Windows, use Git Bash or WSL for the commands below. The Playwright configuration invokes `python3`, so make sure that command is available in the test environment.
+
+### Install and run locally
+
+```bash
+git clone https://github.com/pasha01118/paeoc.git
+cd paeoc
 npm ci
 npm run dev
 ```
 
-## Build and preview the production export
+Open [http://localhost:3000](http://localhost:3000/), or use the URL printed by Next.js. The development server listens on all interfaces. For loopback-only access, run `npx next dev --hostname 127.0.0.1`.
 
-```sh
+1. Open **Command Center** and inspect the overview.
+2. Open **Repositories**, try the filters, and switch views.
+3. Open **AI Operations** to create and inspect a simulated mission.
+4. Open **Notifications & Approvals** to exercise the review controls.
+
+On a phone, use **Home**, **Missions**, **Repositories**, **Alerts**, and **More**. The last shortcut opens the full section list.
+
+### Build and serve the static site
+
+```bash
 npm run build
 python3 -m http.server 8080 --bind 127.0.0.1 --directory out
 ```
 
-Open [localhost:8080](http://127.0.0.1:8080/). The separate static preview archive already contains the build. Extract it and serve the directory containing `index.html` at the root of any static HTTP server. No API routes, environment variables, or service configuration are necessary.
+Open [http://127.0.0.1:8080](http://127.0.0.1:8080/). The `out/` folder includes `index.html` and `_next/` assets. For static hosting, publish the entire folder at the site root. The checked-in configuration uses root-relative asset paths, so a project subpath needs a corresponding rebuild with the correct Next.js base path.
 
-## Source map
+| Entry point | Use it for | Behavior |
+| --- | --- | --- |
+| `npm run dev` | Editing and iterating | Next.js development server |
+| `npm run build` then serve `out/` | Sharing or validating the current app | Static production export with bundled assets |
+| [`Index.html`](Index.html) | Inspecting the original prototype | Standalone historical version with CDN dependencies |
 
-| Path | Responsibility |
-|---|---|
-| `src/app/layout.tsx`, `page.tsx`, `Dashboard.tsx` | Next.js entry point and the mounted dashboard |
-| `src/app/sections.ts` | Typed section registry and phone shortcuts |
-| `src/app/shell.ts`, `globals.css` | Existing interface shell, navigation layout, safe-area spacing, dialog and card styling |
-| `src/legacy/views.js`, `components.js` | Retained section views and reusable UI templates |
-| `src/legacy/simulation.js` | Existing mock records and tuple layouts |
-| `src/legacy/runtime.js`, `charts.js`, `icons.js` | Session actions, detail dialogs, chart lifecycle, and icons |
-| `tests/responsive.spec.ts` | Viewport and interaction regression coverage |
+### Troubleshooting
 
-The Next.js and TypeScript app boundary mounts the retained JavaScript view and action modules. The section registry provides a typed migration point for individual React views. No all-at-once rewrite of the 17 operational screens is required.
+| Symptom | What to check |
+| --- | --- |
+| `npm ci` fails | Check the Node version and run from the folder containing `package-lock.json`. Read the first npm error before changing dependencies. |
+| Browser shows raw files or missing assets | Serve `out/` at the site root over HTTP and keep `_next/` beside `index.html`. |
+| Port already in use | Close the other process or use another port for manual previews. The Playwright suite expects its own server on port 4184. |
+| Playwright cannot launch Chromium | Run `npx playwright install chromium`. On Linux, install browser system dependencies if Playwright reports missing libraries. |
+| Demo changes disappear after reload | Session mutations live in memory and reload restores the fixture data. |
 
-Inter, Chart.js, Tailwind, Lucide, Next.js and React are pinned through the package manifest and lockfile. The production export serves all runtime assets locally.
+## Workspace tour
 
-## Verify
+| Area | Sections | What to try |
+| --- | --- | --- |
+| Operations and review | Command Center, AI Operations, Agent Workforce, Notifications & Approvals | Inspect the overview, queue missions, review results, and decide simulated approval requests. |
+| Code and delivery | Repositories, Pull Requests, CI/CD & Workflows, Deployments | Search repositories, filter pull requests, inspect runs, and start simulated workflow and deployment actions. |
+| Reliability and integrations | Security Center, Infrastructure, API & Integrations | Inspect findings, refresh the infrastructure view, and toggle mock integrations. |
+| Coordination and reporting | Automations, Email Intelligence, Project Management, Documentation, Analytics & Reports | Create a rule, rehearse composing email, move projects, and inspect generated demo artifacts. |
+| Preferences | Settings | Adjust profile and display preferences for the current session. |
 
-```sh
+### Responsive layouts
+
+| Phone | Tablet | Desktop |
+| --- | --- | --- |
+| Fixed bottom shortcuts and a full section drawer | Expandable navigation rail | Persistent, collapsible sidebar |
+| Readable cards and lists for dense tables | Adaptive layouts with access to all sections | Full tables where space allows |
+| Full-screen detail overlays and touch-friendly controls | Room for touch and keyboard use | Dashboard and details across a wider canvas |
+
+## Architecture
+
+### Repository map
+
+```mermaid
+flowchart TD
+    Repo["PAEOC repository"] --> App["src/app · Next.js entry and responsive shell"]
+    Repo --> Legacy["src/legacy · Views and simulation"]
+    Repo --> Tests["tests · Playwright regression suite"]
+    Repo --> Docs["docs/media · README illustrations"]
+    Repo --> Prototype["Index.html · Original prototype"]
+```
+
+### Browser execution
+
+```mermaid
+flowchart TD
+    Export["Static export"] --> Dashboard["Dashboard mounts the client runtime"]
+    Dashboard --> Navigation["Section selection"]
+    Navigation --> View["Render the requested view"]
+    View --> Action["Simulated action or review"]
+    Action --> State["Update in-memory fixture state"]
+    State --> View
+```
+
+| Layer | Source | Responsibility |
+| --- | --- | --- |
+| App entry | [`src/app/`](src/app/) | Next.js layout, browser mount, shell, responsive CSS, typed section metadata |
+| Views | [`views.js`](src/legacy/views.js), [`components.js`](src/legacy/components.js) | Section markup and shared presentation helpers |
+| Browser runtime | [`runtime.js`](src/legacy/runtime.js) | Navigation, event handlers, dialogs, filters, and simulated mutations |
+| Data | [`simulation.js`](src/legacy/simulation.js) | Browser-local fixtures for repositories, runs, missions, and the other sections |
+| Presentation | [`charts.js`](src/legacy/charts.js), [`icons.js`](src/legacy/icons.js) | Chart.js lifecycle and Lucide icons |
+| Build | [`next.config.ts`](next.config.ts), [`package-lock.json`](package-lock.json) | Static export and reproducible dependency resolution |
+
+### Architecture flashcards
+
+<details>
+<summary><strong>01 · What does Next.js own?</strong></summary>
+
+The App Router supplies the page and layout. `Dashboard.tsx` mounts the existing dashboard runtime in the browser. Individual views still use the retained JavaScript modules.
+
+</details>
+
+<details>
+<summary><strong>02 · Where do navigation labels live?</strong></summary>
+
+[`sections.ts`](src/app/sections.ts) defines the typed section registry and the phone shortcuts. Home opens Command Center, Missions opens AI Operations, and Alerts opens Notifications & Approvals.
+
+</details>
+
+<details>
+<summary><strong>03 · Where does demo state live?</strong></summary>
+
+[`simulation.js`](src/legacy/simulation.js) supplies fixtures and [`runtime.js`](src/legacy/runtime.js) applies simulated updates in memory. Reloading restores the initial dataset.
+
+</details>
+
+<details>
+<summary><strong>04 · Where would I change a section?</strong></summary>
+
+Change its template in [`views.js`](src/legacy/views.js), reuse presentation helpers in [`components.js`](src/legacy/components.js), and update [`runtime.js`](src/legacy/runtime.js) when an action changes. Extend the regression coverage when the behavior changes.
+
+</details>
+
+<details>
+<summary><strong>05 · What goes to a static host?</strong></summary>
+
+The contents of `out/` from `npm run build`. Charts, icons, styles, and fonts load from bundled assets.
+
+</details>
+
+<details>
+<summary><strong>06 · How do I validate a responsive change?</strong></summary>
+
+Build the export, run Playwright, and inspect the affected section at the smallest phone width and its relevant tablet and desktop widths.
+
+</details>
+
+## Verification
+
+<p align="center"><img src="docs/media/verification.svg" width="960" alt="Responsive verification runs 17 sections at eight viewports for 136 section checks"></p>
+
+```bash
 npm run build
 npm run typecheck
 npx playwright install chromium
 npm test
 ```
 
-Tests serve the production export over loopback. Set `PAEOC_CHROMIUM` to an existing compatible Chromium executable if needed.
+The [Playwright suite](tests/responsive.spec.ts) serves `out/` on loopback and covers eight viewport configurations plus three focused interaction tests. It checks all 17 sections, horizontal overflow, clipped controls, navigation clearance on phones, and representative simulation actions. Set `PAEOC_CHROMIUM` to a compatible Chromium executable when using an existing local install.
 
-## Original prototype
+The responsive frontend commit passed the production build, TypeScript check, and all 11 Chromium tests. Touch coverage uses browser emulation.
 
-`Index.html` preserves the original standalone prototype. Use the Next.js entry point above for the responsive dashboard.
+## Development roadmap
+
+The shipped milestones reflect the repository today. Proposed milestones describe a possible sequence for future development.
+
+| Milestone | Status | Scope | Completion signal |
+| --- | --- | --- | --- |
+| Standalone prototype | Shipped | Original command-center mockup and fixture workflows | Prototype is preserved in `Index.html` |
+| Responsive Next.js dashboard | Shipped | 17 sections, adaptive navigation, static build, Chromium regression suite | Development and static preview commands work and the 11-test suite passes |
+| Cross-browser demo hardening | Proposed next | Firefox and WebKit coverage, keyboard and focus review, clearer demo state transitions | Core workflows pass across browsers with no critical navigation or focus defects |
+| Typed workflow migration | Proposed | Move one vertical slice at a time into typed React components and explicit state transitions | Each migrated slice keeps interaction parity and passes responsive checks |
+| Optional persistent demo workspace | Proposed | Define an explicit save/reset model for sample data and evaluate persistence requirements | Save and reset behavior is predictable and isolated from any real systems |
+
+## Contributing and license
+
+Open an [issue](https://github.com/pasha01118/paeoc/issues) for a bug or proposal. Include the affected section, viewport, reproduction steps, and expected behavior. Before submitting a change, run the build and the checks above.
+
+Released under the [MIT License](LICENSE).

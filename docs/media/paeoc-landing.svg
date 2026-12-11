@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 460" role="img" aria-labelledby="title desc">
+  <title id="title">PAEOC — Personal AI Engineering Operations Center</title>
+  <desc id="desc">An illustrated landing page for the simulated engineering workspace. A dark command center with an orange activity trace and violet accents. The trace animates when motion is enabled.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1">
+      <stop stop-color="#171327"/><stop offset=".56" stop-color="#0d1019"/><stop offset="1" stop-color="#1f171d"/>
+    </linearGradient>
+    <linearGradient id="accent" x2="1" y2="0">
+      <stop stop-color="#9d83ff"/><stop offset="1" stop-color="#ff9a54"/>
+    </linearGradient>
+    <linearGradient id="area" x2="0" y2="1">
+      <stop stop-color="#a78bfa" stop-opacity=".28"/><stop offset="1" stop-color="#a78bfa" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#aa9ded" stroke-opacity=".1"/>
+    </pattern>
+    <style>
+      text{font-family:system-ui,-apple-system,sans-serif}
+      .signal{animation:signal 5s ease-in-out infinite}
+      .trace{stroke-dasharray:24 440;animation:trace 6s linear infinite}
+      @keyframes signal{50%{opacity:.45}}
+      @keyframes trace{to{stroke-dashoffset:-464}}
+      @media(prefers-reduced-motion:reduce){.signal,.trace{animation:none}.trace{display:none}}
+    </style>
+  </defs>
+  <rect x="1" y="1" width="1078" height="458" rx="34" fill="url(#bg)" stroke="#3c344e" stroke-width="2"/>
+  <rect x="24" y="24" width="1032" height="412" rx="22" fill="url(#grid)"/>
+  <path d="M56 85V54h31m937 31V54h-31M56 374v32h31m937-32v32h-31" fill="none" stroke="#76648e" stroke-width="2"/>
+  <rect x="74" y="83" width="42" height="42" rx="13" fill="#442a26" stroke="#f39357"/>
+  <path d="m95 92 11 6v12l-11 6-11-6V98z" fill="none" stroke="#ffad78" stroke-width="2"/>
+  <text x="129" y="110" fill="#e4dfff" font-size="16" font-weight="700" letter-spacing="2">ENGINEERING WORKSPACE</text>
+  <text x="69" y="226" fill="#f8f7ff" font-size="104" font-weight="800" letter-spacing="-6">PAEOC</text>
+  <rect x="76" y="246" width="334" height="4" rx="2" fill="url(#accent)"/>
+  <text x="74" y="297" fill="#e0dbef" font-size="26" font-weight="600">Personal AI Engineering</text>
+  <text x="74" y="331" fill="#e0dbef" font-size="26" font-weight="600">Operations Center</text>
+  <rect x="74" y="359" width="276" height="35" rx="17.5" fill="#24213a" stroke="#584b80"/>
+  <circle class="signal" cx="93" cy="376.5" r="4.5" fill="#c9baff"/>
+  <text x="107" y="382" fill="#e7dfff" font-size="14" font-weight="700" letter-spacing="1.15">INTERACTIVE SIMULATION</text>
+  <g transform="translate(522 92)">
+    <rect width="483" height="276" rx="22" fill="#121522" stroke="#514562" stroke-width="2"/>
+    <path d="M0 49h483" stroke="#343045"/>
+    <circle cx="23" cy="24" r="4" fill="#ff9864"/><circle cx="37" cy="24" r="4" fill="#c3a5fa"/><circle cx="51" cy="24" r="4" fill="#645674"/>
+    <text x="70" y="29" font-size="15" font-weight="650" fill="#ddd6ed">Command Center</text>
+    <text x="460" y="29" font-size="12" text-anchor="end" fill="#c2b3d7">DEMO</text>
+    <rect x="21" y="69" width="138" height="82" rx="11" fill="#201b31"/>
+    <rect x="172" y="69" width="138" height="82" rx="11" fill="#201b31"/>
+    <rect x="323" y="69" width="139" height="82" rx="11" fill="#241d2d"/>
+    <g font-size="13" fill="#d7cce9"><text x="34" y="95">Workspace</text><text x="185" y="95">Phone navigation</text><text x="336" y="95">Data mode</text></g>
+    <g font-size="21" font-weight="730"><text x="34" y="129" fill="#d2bfff">17 sections</text><text x="185" y="129" fill="#d2bfff">5 shortcuts</text><text x="336" y="129" fill="#ffb485">Simulated</text></g>
+    <path d="M24 178h436M24 211h436M24 244h436" stroke="#312b41"/>
+    <path d="m24 235 49-12 39 5 35-27 40 7 38-21 41 13 39-16 40 9 52-24 63 7v68H24z" fill="url(#area)"/>
+    <path d="m24 235 49-12 39 5 35-27 40 7 38-21 41 13 39-16 40 9 52-24 63 7" fill="none" stroke="url(#accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path class="trace" d="m24 235 49-12 39 5 35-27 40 7 38-21 41 13 39-16 40 9 52-24 63 7" fill="none" stroke="#fff2e7" stroke-width="3" stroke-linecap="round"/>
+  </g>
+</svg>
