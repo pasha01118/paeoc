@@ -1,0 +1,799 @@
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>PAEOC — Personal AI Engineering Operations Center</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<script>
+tailwind.config={darkMode:'class',theme:{extend:{colors:{bg:'#0B0C10',sidebar:'#101116',surface:'#15171D',surface2:'#1B1E25',bdr:'#292D36',accent:'#FF6A00',violet:'#A78BFA',ok:'#22C55E',warn:'#F59E0B',crit:'#EF4444',ptext:'#F5F5F5',stext:'#A1A1AA',mtext:'#71717A'},fontFamily:{sans:['Inter','ui-sans-serif','system-ui','sans-serif'],mono:['ui-monospace','SFMono-Regular','Menlo','monospace']}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{scrollbar-width:thin;scrollbar-color:#292D36 transparent}
+*::-webkit-scrollbar{width:8px;height:8px}*::-webkit-scrollbar-thumb{background:#292D36;border-radius:4px}*::-webkit-scrollbar-track{background:transparent}
+body{font-family:'Inter',sans-serif;background:#0B0C10;color:#F5F5F5;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.glass{background:rgba(21,23,29,.82);backdrop-filter:blur(14px)}
+.fade-in{animation:fadeIn .35s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.nav-item.active{background:linear-gradient(90deg,rgba(255,106,0,.16),transparent);color:#F5F5F5}
+.nav-item.active .nav-ind{opacity:1}
+.drawer{transition:transform .32s cubic-bezier(.4,0,.2,1)}
+.pulse-dot{animation:pulse 2s infinite}@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.scan-line{background:linear-gradient(90deg,transparent,rgba(167,139,250,.55),transparent);animation:scan 2.5s linear infinite}
+@keyframes scan{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+.spin{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.toast-in{animation:toastIn .3s ease}@keyframes toastIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+.switch-knob{transition:transform .2s ease}
+select,input{color-scheme:dark}
+.glow{background:radial-gradient(600px 300px at 20% -10%,rgba(255,106,0,.09),transparent 60%),radial-gradient(600px 300px at 90% -10%,rgba(167,139,250,.08),transparent 60%)}
+
+/* === RESPONSIVE ENHANCEMENTS === */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --header-h: 64px;
+  --bottom-nav-h: 88px;
+}
+
+/* Touch targets minimum 44x44 */
+button, [role="button"], a, input, select, .touch-target {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* Mobile-first responsive breakpoints */
+@media (max-width: 639px) {
+  :root { --header-h: 56px; --bottom-nav-h: 80px; }
+  .mobile-hidden { display: none !important; }
+  .mobile-only { display: flex !important; }
+  .sb-label { display: none !important; }
+  #sidebar { width: 280px; }
+  #content { padding: 0.75rem; padding-bottom: calc(var(--bottom-nav-h) + var(--safe-bottom) + 0.75rem); }
+  header { height: var(--header-h) !important; padding: 0 0.75rem; }
+  .card-grid { grid-template-columns: 1fr !important; }
+  .table-responsive { display: none !important; }
+  .card-responsive { display: block !important; }
+  .kpi-grid { grid-template-columns: 1fr 1fr !important; }
+  .chart-container { height: 200px !important; }
+  .drawer { max-width: 100% !important; }
+  .quick-create-grid { grid-template-columns: 1fr !important; }
+  .project-board { grid-template-columns: 1fr !important; }
+  .stats-grid-4 { grid-template-columns: 1fr 1fr !important; }
+  .stats-grid-6 { grid-template-columns: 1fr 1fr 1fr !important; }
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  :root { --header-h: 60px; --bottom-nav-h: 0px; }
+  .tablet-hidden { display: none !important; }
+  .tablet-only { display: flex !important; }
+  .sb-label { display: none !important; }
+  #sidebar { width: 72px; }
+  #sidebar.expanded { width: 280px; }
+  #content { padding: 1rem; padding-left: calc(72px + 1rem); }
+  header { height: var(--header-h) !important; padding: 0 1rem; }
+  .card-grid { grid-template-columns: repeat(2, 1fr) !important; }
+  .table-responsive { display: none !important; }
+  .card-responsive { display: block !important; }
+  .kpi-grid { grid-template-columns: repeat(2, 1fr) !important; }
+  .chart-container { height: 220px !important; }
+  .quick-create-grid { grid-template-columns: repeat(2, 1fr) !important; }
+  .project-board { grid-template-columns: repeat(2, 1fr) !important; }
+  .stats-grid-4 { grid-template-columns: repeat(4, 1fr) !important; }
+  .stats-grid-6 { grid-template-columns: repeat(3, 1fr) !important; }
+}
+
+@media (min-width: 1024px) {
+  :root { --header-h: 64px; --bottom-nav-h: 0px; }
+  .desktop-hidden { display: none !important; }
+  .desktop-only { display: flex !important; }
+  .sb-label { display: block !important; }
+  #sidebar { width: 256px; }
+  #sidebar.collapsed { width: 72px; }
+  #content { padding: 1.5rem; padding-left: calc(256px + 1.5rem); }
+  header { height: var(--header-h) !important; padding: 0 1.5rem; }
+  .card-grid { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)) !important; }
+  .table-responsive { display: table !important; }
+  .card-responsive { display: none !important; }
+  .kpi-grid { grid-template-columns: repeat(4, 1fr) !important; }
+  .chart-container { height: auto !important; }
+  .quick-create-grid { grid-template-columns: repeat(3, 1fr) !important; }
+  .project-board { grid-template-columns: repeat(4, 1fr) !important; }
+  .stats-grid-4 { grid-template-columns: repeat(4, 1fr) !important; }
+  .stats-grid-6 { grid-template-columns: repeat(6, 1fr) !important; }
+}
+
+/* Safe area handling */
+.safe-top { padding-top: var(--safe-top); }
+.safe-bottom { padding-bottom: var(--safe-bottom); }
+.safe-left { padding-left: var(--safe-left); }
+.safe-right { padding-right: var(--safe-right); }
+
+/* Bottom navigation */
+#bottomNav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: var(--bottom-nav-h);
+  background: rgba(16,17,22,0.98);
+  backdrop-filter: blur(14px);
+  border-top: 1px solid #292D36;
+  z-index: 50;
+  display: none;
+  align-items: center;
+  justify-content: space-around;
+  padding-bottom: var(--safe-bottom);
+}
+#bottomNav .nav-btn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 4px;
+  color: #71717A;
+  background: none;
+  border: none;
+  min-height: 56px;
+  min-width: 0;
+  touch-action: manipulation;
+}
+#bottomNav .nav-btn.active { color: #FF6A00; }
+#bottomNav .nav-btn i { width: 22px; height: 22px; }
+#bottomNav .nav-btn span { font-size: 10px; font-weight: 600; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+#bottomNav .nav-btn .badge { position: absolute; top: 4px; right: 4px; min-width: 14px; height: 14px; background: #FF6A00; color: white; font-size: 9px; border-radius: 7px; display: flex; align-items: center; justify-content: center; padding: 0 3px; font-weight: 700; }
+
+@media (max-width: 639px) {
+  #bottomNav { display: flex; }
+  #sidebar { transform: translateX(-100%); }
+  #sidebar.open { transform: translateX(0); }
+  #drawerOverlay { display: none; }
+  #drawerOverlay.visible { display: block; }
+}
+
+/* Tablet sidebar toggle */
+@media (min-width: 640px) and (max-width: 1023px) {
+  #sidebarToggle { display: flex; }
+  #sidebar { position: fixed; top: 0; left: 0; height: 100vh; z-index: 40; }
+  #sidebar:not(.expanded) .nav-text { display: none; }
+  #sidebar:not(.expanded) .nav-item { justify-content: center; padding: 0.75rem; }
+  #sidebar:not(.expanded) .workspace-btn { justify-content: center; }
+  #sidebar:not(.expanded) .user-section { justify-content: center; padding: 0.75rem; }
+  #sidebar:not(.expanded) .phase-badge { display: none; }
+  #sidebar:not(.expanded) .logo-text { display: none; }
+  #sidebar.expanded ~ #mainContent { margin-left: 280px; }
+}
+
+/* Desktop sidebar collapse */
+@media (min-width: 1024px) {
+  #sidebarToggle { display: none; }
+  #sidebar.collapsed .nav-text { display: none; }
+  #sidebar.collapsed .nav-item { justify-content: center; padding: 0.75rem; }
+  #sidebar.collapsed .workspace-btn { justify-content: center; }
+  #sidebar.collapsed .user-section { justify-content: center; padding: 0.75rem; }
+  #sidebar.collapsed .phase-badge { display: none; }
+  #sidebar.collapsed .logo-text { display: none; }
+  #sidebar.collapsed ~ #mainContent { margin-left: 72px; }
+}
+
+/* Touch-friendly improvements */
+.touch-card { transition: transform 0.15s ease, box-shadow 0.15s ease; }
+.touch-card:active { transform: scale(0.98); box-shadow: 0 0 0 2px #FF6A00; }
+.touch-btn:active { transform: scale(0.96); }
+input, select, textarea { font-size: 16px; } /* Prevents zoom on iOS */
+
+/* Landscape mobile adjustments */
+@media (max-width: 896px) and (orientation: landscape) {
+  :root { --header-h: 48px; --bottom-nav-h: 64px; }
+  #bottomNav .nav-btn { padding: 4px 2px; min-height: 48px; }
+  #bottomNav .nav-btn span { font-size: 9px; }
+  #content { padding-bottom: calc(var(--bottom-nav-h) + var(--safe-bottom) + 0.5rem); }
+  .chart-container { height: 160px !important; }
+  .kpi-card { padding: 0.75rem !important; }
+  .kpi-card .text-2xl { font-size: 1.5rem !important; }
+}
+
+/* Responsive tables -> cards */
+.table-card { display: none; }
+@media (max-width: 1023px) {
+  .table-responsive { display: none !important; }
+  .table-card { display: block !important; }
+}
+
+/* Modal/drawer responsive */
+.modal-responsive {
+  max-height: calc(100vh - var(--safe-top) - var(--safe-bottom) - 2rem);
+  margin: 1rem;
+  border-radius: 1rem;
+}
+@media (min-width: 640px) {
+  .modal-responsive { max-width: 480px; margin: auto; }
+}
+@media (min-width: 1024px) {
+  .modal-responsive { max-width: 560px; }
+}
+
+/* Command palette responsive */
+#cmdk .max-w-xl { max-width: calc(100vw - 2rem); }
+@media (min-width: 640px) { #cmdk .max-w-xl { max-width: 560px; } }
+
+/* Quick create responsive */
+#quickModal .grid { gap: 0.5rem; }
+#quickModal button { padding: 1rem; }
+
+/* Toast responsive */
+#toasts { bottom: calc(var(--bottom-nav-h) + var(--safe-bottom) + 1rem); right: 1rem; left: 1rem; max-width: none; }
+@media (min-width: 640px) { #toasts { bottom: 1.5rem; right: 1.5rem; left: auto; max-width: 340px; } }
+
+/* Charts responsive */
+canvas { touch-action: none; }
+
+/* Prevent horizontal overflow */
+html, body, #app { overflow-x: hidden; width: 100%; max-width: 100vw; }
+.flex-1 { min-width: 0; }
+
+/* Focus visible for accessibility */
+:focus-visible { outline: 2px solid #FF6A00; outline-offset: 2px; }
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+/* High contrast mode */
+@media (prefers-contrast: high) {
+  :root { --bdr: #444; --surface: #1a1a1a; }
+  .badge, .pill { border-width: 2px !important; }
+}
+
+/* Print styles */
+@media print {
+  #sidebar, header, #bottomNav, #cmdk, #quickModal, #drawer, #drawerOverlay, #toasts { display: none !important; }
+  #content { padding: 0 !important; }
+  body { background: white !important; color: black !important; }
+}
+</style>
+</head>
+<body class="bg-bg text-ptext overflow-x-hidden">
+<div id="app" class="flex h-screen w-screen overflow-hidden glow safe-top safe-bottom">
+
+<!-- MOBILE BOTTOM NAVIGATION -->
+<nav id="bottomNav" class="mobile-only safe-bottom" role="navigation" aria-label="Primary navigation">
+  <button class="nav-btn relative touch-btn" onclick="navigate('command')" aria-label="Command Center">
+    <i data-lucide="layout-dashboard"></i><span>Command</span>
+  </button>
+  <button class="nav-btn relative touch-btn" onclick="navigate('ai')" aria-label="AI Operations">
+    <i data-lucide="brain-circuit"></i><span>AI Ops</span>
+    <span class="badge" id="bottomNavAiBadge">3</span>
+  </button>
+  <button class="nav-btn relative touch-btn" onclick="openQuick()" aria-label="Quick Create">
+    <i data-lucide="plus" class="w-6 h-6"></i><span>Create</span>
+  </button>
+  <button class="nav-btn relative touch-btn" onclick="navigate('notif')" aria-label="Notifications">
+    <i data-lucide="bell"></i><span>Alerts</span>
+    <span class="badge" id="bottomNavNotifBadge">7</span>
+  </button>
+  <button class="nav-btn relative touch-btn" onclick="navigate('settings')" aria-label="Settings">
+    <i data-lucide="settings"></i><span>Settings</span>
+  </button>
+</nav>
+
+<!-- SIDEBAR -->
+<aside id="sidebar" class="bg-sidebar/95 border-r border-bdr flex flex-col transition-all duration-300 shrink-0 z-30 fixed top-0 left-0 h-full" role="navigation" aria-label="Main navigation">
+  <div class="flex items-center gap-3 px-4 h-16 border-b border-bdr shrink-0">
+    <button id="sidebarToggle" class="tablet-only p-2 rounded-lg hover:bg-surface2 transition shrink-0" onclick="toggleSidebar()" aria-label="Toggle sidebar" aria-expanded="false">
+      <i data-lucide="panel-left" class="w-5 h-5 text-stext"></i>
+    </button>
+    <div class="w-9 h-9 rounded-[10px] bg-gradient-to-br from-[#FF6A00] to-[#7C2D12] flex items-center justify-center shrink-0 shadow-lg shadow-accent/25"><i data-lucide="hexagon" class="w-5 h-5 text-white"></i></div>
+    <div class="logo-text sb-label overflow-hidden flex-1"><div class="font-extrabold text-[15px] tracking-tight leading-none">PAEOC</div><div class="text-[10px] text-mtext leading-tight mt-1">Engineering Ops Center</div></div>
+    <span class="phase-badge sb-label ml-auto text-[9px] font-bold px-1.5 py-0.5 rounded bg-accent/15 text-accent border border-accent/20">PHASE 1</span>
+  </div>
+  <div class="px-3 py-3 border-b border-bdr shrink-0">
+    <button class="workspace-btn w-full flex items-center gap-2 px-2.5 py-2 rounded-lg bg-surface2 hover:bg-bdr transition text-left" onclick="toast('Workspace','Production Workspace is active. 12 members connected (simulated).','ok')">
+      <div class="w-6 h-6 rounded bg-violet/20 flex items-center justify-center shrink-0"><i data-lucide="box" class="w-3.5 h-3.5 text-violet"></i></div>
+      <div class="sb-label flex-1 overflow-hidden"><div class="text-xs font-medium leading-none truncate">Production Workspace</div><div class="text-[10px] text-mtext mt-1">12 members · 48 repos</div></div>
+      <i data-lucide="chevrons-up-down" class="sb-label w-3.5 h-3.5 text-mtext shrink-0"></i>
+    </button>
+  </div>
+  <nav id="nav" class="flex-1 overflow-y-auto py-2 px-2 space-y-0.5" aria-label="Sections"></nav>
+  <div class="border-t border-bdr p-3 shrink-0 user-section">
+    <div class="sb-label px-2 pb-2 flex items-center justify-between text-[10px] text-mtext"><span>FRONTEND ONLY</span><span class="text-ok flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-ok pulse-dot"></span>Simulated</span></div>
+    <button onclick="navigate('settings')" class="w-full flex items-center gap-2.5 px-1.5 py-1.5 rounded-lg hover:bg-surface2 transition touch-target">
+      <img src="https://i.pravatar.cc/80?img=12" class="w-8 h-8 rounded-full ring-2 ring-bdr shrink-0" alt="">
+      <div class="sb-label flex-1 overflow-hidden text-left"><div class="text-xs font-semibold leading-none truncate">Alex Mercer</div><div class="text-[10px] text-mtext mt-1">Principal Engineer</div></div>
+      <i data-lucide="settings" class="sb-label w-4 h-4 text-mtext shrink-0"></i>
+    </button>
+  </div>
+</aside>
+
+<!-- MAIN CONTENT AREA -->
+<div id="mainContent" class="flex-1 flex flex-col overflow-hidden min-w-0">
+  <header class="h-[var(--header-h)] glass border-b border-bdr flex items-center gap-3 shrink-0 z-20 px-4" role="banner">
+    <button id="collapseBtn" class="desktop-only p-2 rounded-lg hover:bg-surface2 transition shrink-0 touch-target" onclick="collapseSidebar()" aria-label="Collapse sidebar"><i data-lucide="panel-left" class="w-5 h-5 text-stext"></i></button>
+    <button id="mobileMenuBtn" class="mobile-only tablet-only p-2 rounded-lg hover:bg-surface2 transition shrink-0 touch-target" onclick="openMobileSidebar()" aria-label="Open menu" aria-expanded="false"><i data-lucide="menu" class="w-5 h-5 text-stext"></i></button>
+    <div id="breadcrumb" class="hidden lg:flex items-center gap-2 text-sm text-mtext shrink-0 min-w-0" aria-label="Breadcrumb"></div>
+    <div class="flex-1 flex justify-center max-w-md mx-auto">
+      <button id="cmdkBtn" class="w-full flex items-center gap-2 px-3 py-2 rounded-lg bg-surface2 border border-bdr hover:border-accent/40 transition text-mtext text-sm touch-target" onclick="openCmdk()">
+        <i data-lucide="search" class="w-4 h-4"></i><span class="hidden sm:inline">Search or run command…</span><kbd class="ml-auto hidden sm:inline text-[10px] bg-bg border border-bdr rounded px-1.5 py-0.5 font-mono">Ctrl K</kbd>
+      </button>
+    </div>
+    <div class="flex items-center gap-1.5 shrink-0 relative">
+      <div class="hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface2 border border-bdr cursor-pointer touch-target" onclick="navigate('command')"><span class="w-2 h-2 rounded-full bg-ok pulse-dot"></span><span class="text-xs text-stext font-medium">Operational</span></div>
+      <button id="bellBtn" class="relative p-2 rounded-lg hover:bg-surface2 transition touch-target" onclick="toggleBell()" aria-label="Notifications" aria-expanded="false"><i data-lucide="bell" class="w-5 h-5 text-stext"></i><span id="bellBadge" class="absolute top-1 right-1 min-w-[16px] h-4 px-0.5 bg-accent text-white text-[9px] rounded-full flex items-center justify-center font-bold">7</span></button>
+      <div id="bellDrop" class="hidden absolute right-0 top-full w-80 md:w-88 bg-surface border border-bdr rounded-xl shadow-2xl overflow-hidden z-50 mt-1">
+        <div class="px-4 py-3 border-b border-bdr flex items-center justify-between"><span class="text-sm font-semibold">Notifications</span><button onclick="clearBell()" class="text-[11px] text-accent font-medium touch-target">Mark all read</button></div>
+        <div class="p-2 space-y-1 max-h-72 overflow-y-auto">
+          <div class="p-2.5 rounded-lg hover:bg-surface2 flex gap-2.5 touch-card" onclick="navigate('security');closeBell()"><span class="w-2 h-2 rounded-full bg-crit mt-1.5 shrink-0"></span><div><p class="text-xs font-medium">Critical security finding in payments-api</p><p class="text-[11px] text-mtext">SQL injection risk · 18m ago</p></div></div>
+          <div class="p-2.5 rounded-lg hover:bg-surface2 flex gap-2.5 touch-card" onclick="navigate('notif');closeBell()"><span class="w-2 h-2 rounded-full bg-warn mt-1.5 shrink-0"></span><div><p class="text-xs font-medium">5 approvals pending</p><p class="text-[11px] text-mtext">Agents awaiting human review</p></div></div>
+          <div class="p-2.5 rounded-lg hover:bg-surface2 flex gap-2.5 touch-card" onclick="openPR(0);closeBell()"><span class="w-2 h-2 rounded-full bg-violet mt-1.5 shrink-0"></span><div><p class="text-xs font-medium">PR #482 review requested</p><p class="text-[11px] text-mtext">sarah-k · web-platform</p></div></div>
+          <div class="p-2.5 rounded-lg hover:bg-surface2 flex gap-2.5 touch-card" onclick="openDeploy(0);closeBell()"><span class="w-2 h-2 rounded-full bg-ok mt-1.5 shrink-0"></span><div><p class="text-xs font-medium">Deployment ready: web-platform</p><p class="text-[11px] text-mtext">Production · paeoc.dev</p></div></div>
+        </div>
+        <button onclick="closeBell();navigate('notif')" class="w-full py-2.5 text-xs font-medium text-accent bg-surface2 hover:bg-bdr touch-target">View all approvals</button>
+      </div>
+      <button id="quickCreateBtn" class="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-lg bg-accent hover:bg-orange-600 text-white text-sm font-semibold transition shadow-lg shadow-accent/20 touch-target" onclick="openQuick()"><i data-lucide="plus" class="w-4 h-4"></i><span>Quick Create</span></button>
+      <img src="https://i.pravatar.cc/80?img=12" class="w-8 h-8 rounded-full ring-2 ring-bdr shrink-0 cursor-pointer touch-target" alt="" onclick="navigate('settings')">
+    </div>
+  </header>
+  <main id="content" class="flex-1 overflow-y-auto" role="main"></main>
+</div>
+
+<!-- DRAWER OVERLAY -->
+<div id="drawerOverlay" class="fixed inset-0 bg-black/60 z-40 hidden" onclick="closeDrawer()" aria-hidden="true"></div>
+<div id="drawer" class="drawer fixed top-0 right-0 h-full w-full max-w-xl bg-surface border-l border-bdr z-50 translate-x-full overflow-y-auto shadow-2xl modal-responsive" role="dialog" aria-modal="true" aria-labelledby="drawerTitle"></div>
+
+<!-- COMMAND PALETTE -->
+<div id="cmdk" class="fixed inset-0 z-[70] hidden items-start justify-center pt-24 bg-black/65 backdrop-blur-sm px-4" onclick="if(event.target===this)closeCmdk()" role="dialog" aria-modal="true" aria-label="Command palette">
+  <div class="w-full max-w-xl bg-surface border border-bdr rounded-2xl shadow-2xl overflow-hidden modal-responsive">
+    <div class="flex items-center gap-2 px-4 border-b border-bdr"><i data-lucide="search" class="w-4 h-4 text-mtext"></i><input id="cmdkInput" class="flex-1 bg-transparent py-4 text-sm outline-none placeholder-mtext" placeholder="Type a command or search pages, actions…" autocomplete="off"><kbd class="text-[10px] bg-bg border border-bdr rounded px-1.5 py-0.5 font-mono text-mtext">ESC</kbd></div>
+    <div id="cmdkList" class="max-h-[380px] overflow-y-auto p-2"></div>
+    <div class="px-4 py-2 border-t border-bdr text-[10px] text-mtext flex gap-4"><span>↑↓ Navigate</span><span>↵ Open</span><span>Ctrl+K Toggle</span></div>
+  </div>
+</div>
+
+<!-- QUICK CREATE MODAL -->
+<div id="quickModal" class="fixed inset-0 z-[65] hidden items-center justify-center bg-black/65 backdrop-blur-sm px-4" onclick="if(event.target===this)closeQuick()" role="dialog" aria-modal="true" aria-label="Quick create">
+  <div class="w-full max-w-md bg-surface border border-bdr rounded-2xl shadow-2xl overflow-hidden fade-in modal-responsive">
+    <div class="px-5 py-4 border-b border-bdr flex justify-between items-center"><div><h3 class="font-semibold">Quick Create</h3><p class="text-[11px] text-mtext">Create in the simulated workspace</p></div><button onclick="closeQuick()" class="p-1.5 rounded-lg hover:bg-surface2 touch-target" aria-label="Close"><i data-lucide="x" class="w-5 h-5 text-stext"></i></button></div>
+    <div class="p-3 quick-create-grid grid-cols-2 sm:grid-cols-3 gap-2">
+      <button onclick="closeQuick();navigate('ai');setTimeout(()=>document.getElementById('missionTitle')?.focus(),100)" class="p-4 rounded-xl bg-surface2 border border-bdr hover:border-violet/50 text-left touch-card touch-target"><i data-lucide="brain-circuit" class="w-5 h-5 text-violet mb-2"></i><div class="text-sm font-semibold">AI Mission</div><div class="text-[11px] text-mtext">Queue an agent task</div></button>
+      <button onclick="closeQuick();navigate('cicd');runWorkflow()" class="p-4 rounded-xl bg-surface2 border border-bdr hover:border-accent/50 text-left touch-card touch-target"><i data-lucide="play" class="w-5 h-5 text-accent mb-2"></i><div class="text-sm font-semibold">Run Workflow</div><div class="text-[11px] text-mtext">Start CI pipeline</div></button>
+      <button onclick="closeQuick();navigate('deploy');newDeploy()" class="p-4 rounded-xl bg-surface2 border border-bdr hover:border-ok/50 text-left touch-card touch-target"><i data-lucide="rocket" class="w-5 h-5 text-ok mb-2"></i><div class="text-sm font-semibold">Deploy</div><div class="text-[11px] text-mtext">Preview deployment</div></button>
+      <button onclick="closeQuick();navigate('auto')" class="p-4 rounded-xl bg-surface2 border border-bdr hover:border-warn/50 text-left touch-card touch-target"><i data-lucide="zap" class="w-5 h-5 text-warn mb-2"></i><div class="text-sm font-semibold">Automation</div><div class="text-[11px] text-mtext">Build trigger + action</div></button>
+      <button onclick="closeQuick();navigate('docs');generateDocs()" class="p-4 rounded-xl bg-surface2 border border-bdr hover:border-accent/50 text-left touch-card touch-target"><i data-lucide="sparkles" class="w-5 h-5 text-accent mb-2"></i><div class="text-sm font-semibold">Generate Docs</div><div class="text-[11px] text-mtext">AI documentation</div></button>
+      <button onclick="closeQuick();navigate('agents');deployAgent()" class="p-4 rounded-xl bg-surface2 border border-bdr hover:border-violet/50 text-left touch-card touch-target"><i data-lucide="bot" class="w-5 h-5 text-violet mb-2"></i><div class="text-sm font-semibold">Deploy Agent</div><div class="text-[11px] text-mtext">Add workforce member</div></button>
+    </div>
+  </div>
+</div>
+
+<!-- TOASTS -->
+<div id="toasts" class="fixed bottom-5 right-5 z-[100] space-y-2 w-[340px] max-w-[92vw]"></div>
+
+<script>
+// ---------- NAV (17 sections) ----------
+const NAV=[['command','Command Center','layout-dashboard'],['ai','AI Operations','brain-circuit'],['repos','Repositories','git-branch'],['prs','Pull Requests','git-pull-request'],['cicd','CI/CD & Workflows','workflow'],['deploy','Deployments','rocket'],['auto','Automations','zap'],['agents','Agent Workforce','bot'],['security','Security Center','shield-check'],['infra','Infrastructure','server'],['api','API & Integrations','plug'],['email','Email Intelligence','mail'],['projects','Project Management','kanban'],['docs','Documentation','book-open'],['analytics','Analytics & Reports','bar-chart-3'],['notif','Notifications & Approvals','bell-ring'],['settings','Settings','settings']];
+
+// ---------- DATA (all simulated) ----------
+let KPI={repos:48,openPRs:23,failedWf:4,activeDeploys:7,vulns:12,activeAgents:9,pendingApprovals:5,infraHealth:98.6};
+let AGENTS=[['Chief Orchestrator','Coordinates all agents & mission planning','Orchestration','active','Planning Q3 audit sweep','GPT-4o','2m ago',99.2],['Repository Auditor','Scans repos for health, standards & debt','Auditing','active','Auditing payments-api','Claude 3.5','5m ago',97.8],['PR Reviewer','Automated multi-dimension code review','Review','active','Reviewing PR #482','GPT-4o','1m ago',96.4],['Code Engineer','Implements fixes & refactors','Engineering','idle','—','DeepSeek-V3','22m ago',94.1],['QA Engineer','Generates & runs test suites','Testing','active','Testing auth-service','Claude 3.5','8m ago',95.7],['DevOps Engineer','Manages pipelines & deployments','DevOps','active','Monitoring prod deploy','GPT-4o','3m ago',98.0],['Security Auditor','Vulnerability & secret scanning','Security','active','Scanning dependencies','Claude 3.5','4m ago',98.9],['Dependency Manager','Tracks & updates dependencies','Maintenance','idle','—','GPT-4o-mini','40m ago',93.2],['Documentation Agent','Generates & maintains docs','Docs','active','Updating API docs','Claude 3.5','12m ago',92.5],['Infrastructure Agent','Monitors cloud infra & resources','Infra','active','Checking Cloudflare edge','GPT-4o','6m ago',97.1],['Research Agent','Investigates issues & solutions','Research','idle','—','GPT-4o','1h ago',90.8],['Reporting Agent','Compiles operational reports','Reporting','active','Building weekly report','Claude 3.5','15m ago',94.9]];
+let MISSIONS=[['Full security sweep across production repos','Security Auditor','payments-api','Critical','running','09:42','18m','Scanning 142 dependencies — 3 high-severity found'],['Review and triage open pull requests','PR Reviewer','web-platform','High','running','09:51','9m','Analyzing 8 PRs — 2 require changes'],['Refactor legacy authentication module','Code Engineer','auth-service','Medium','queued','—','—','Awaiting orchestrator approval'],['Generate integration test coverage','QA Engineer','checkout-ui','High','completed','08:10','34m','Added 47 tests — coverage 68% → 91%'],['Audit repository standards compliance','Repository Auditor','data-pipeline','Medium','completed','07:22','12m','14 issues found — 9 auto-fixable'],['Update outdated npm dependencies','Dependency Manager','web-platform','Low','failed','06:40','3m','Build failed — peer dependency conflict'],['Deploy preview environment for release','DevOps Engineer','web-platform','High','completed','09:15','6m','Preview live at preview-482.paeoc.dev']];
+let REPOS=[['payments-api','backend','TypeScript','main',14,6,'12m ago','critical'],['web-platform','frontend','TypeScript','main',8,9,'3m ago','good'],['auth-service','backend','Go','main',5,2,'1h ago','warning'],['checkout-ui','frontend','TypeScript','develop',3,4,'22m ago','good'],['data-pipeline','data','Python','main',21,1,'4h ago','warning'],['infra-terraform','infra','HCL','main',2,0,'1d ago','good'],['mobile-app','mobile','Kotlin','main',11,3,'6h ago','good'],['ml-inference','ml','Python','main',7,2,'2h ago','critical']];
+let PRS=[[482,'Add idempotency keys to payment intents','web-platform','sarah-k','feature/idempotency','main','open','passing','clean','approved'],[481,'Refactor session handling middleware','auth-service','mike-l','fix/session','main','changes','failing','conflict','changes'],[479,'Introduce streaming checkout flow','checkout-ui','jade-w','feat/streaming','develop','draft','running','clean','pending'],[477,'Optimize data pipeline batch size','data-pipeline','omar-r','perf/batch','main','open','passing','clean','review'],[475,'Upgrade GraphQL schema v2','web-platform','sarah-k','feat/gql-v2','main','approved','passing','clean','approved']];
+let WORKFLOWS=[['CI — Build & Test','#20481','main','a3f9c21','push','4m 12s','success','—','—'],['Deploy Production','#20480','main','a3f9c21','release','7m 48s','running','Deploying','—'],['Security Scan','#20479','main','b8e1f09','schedule','2m 31s','success','—','—'],['CI — Build & Test','#20478','fix/session','c1d2e33','push','1m 50s','failed','Unit Tests','Error: assertion failed in auth.spec.ts:142'],['E2E Tests','#20477','develop','f4a9b02','push','11m 05s','cancelled','—','—'],['Lint & Typecheck','#20476','main','a3f9c21','push','48s','success','—','—']];
+let DEPLOYS=[['web-platform','Production','main','a3f9c21','4m 12s','paeoc.dev','ready','healthy'],['checkout-ui','Preview','feat/streaming','c1d2e33','2m 05s','preview-479.paeoc.dev','building','—'],['payments-api','Production','main','b8e1f09','5m 40s','api.paeoc.dev','ready','healthy'],['web-platform','Preview','feat/gql-v2','f4a9b02','3m 22s','preview-475.paeoc.dev','ready','healthy'],['auth-service','Production','main','d0c9a11','6m 10s','auth.paeoc.dev','error','degraded']];
+let AUTOMATIONS=[['Auto-triage new issues','Issue opened','Label + assign agent','active',842],['Nightly security sweep','Schedule 02:00 UTC','Run Security Auditor','active',96],['PR auto-review','PR opened','Run PR Reviewer','active',1204],['Dependency update bot','Schedule weekly','Create update PR','paused',47],['Failed deploy rollback','Deploy failed','Rollback + notify','active',12],['Stale branch cleanup','Schedule weekly','Archive branches','failed',8]];
+let FINDINGS=[['SQL injection risk in query builder','Critical','payments-api','User input concatenated into raw SQL query without parameterization.','Use parameterized queries / prepared statements.','open'],['Outdated dependency: lodash 4.17.11','High','web-platform','Known prototype pollution vulnerability (CVE-2019-10744).','Upgrade to lodash ≥ 4.17.21.','open'],['Hardcoded secret pattern detected','High','ml-inference','Potential API key committed in config file.','Rotate key and move to secret manager.','triaged'],['Missing rate limiting on auth endpoint','Medium','auth-service','Login endpoint lacks brute-force protection.','Add rate limiting middleware.','open'],['Permissive CORS configuration','Medium','web-platform','CORS allows all origins in production.','Restrict to allowlist domains.','resolved'],['Verbose error stack traces exposed','Low','checkout-ui','Stack traces returned to client in errors.','Disable detailed errors in production.','open']];
+let INFRA=[['Supabase','Postgres & Auth','connected','healthy','40s ago','CPU 32% · 2.1GB',0,'database'],['Vercel','Edge Hosting','connected','healthy','18s ago','Builds 7/50',0,'triangle'],['Cloudflare','Edge & WAF','connected','healthy','25s ago','Requests 1.2M/day',0,'cloud'],['Firebase','Push Messaging','connected','degraded','1m ago','Delivery 94%',1,'flame'],['Google Cloud','Compute & Storage','connected','healthy','52s ago','vCPU 24/64',0,'cloud-cog'],['Microsoft Azure','Backup & DR','connected','healthy','2m ago','Storage 4.2TB',0,'cloud'],['Hugging Face','Model Spaces','connected','healthy','35s ago','GPU 2 active',0,'sparkles'],['External APIs','3rd party','connected','warning','1m ago','99.2% uptime',2,'plug']];
+let INTEGRATIONS=[['GitHub','git-branch','Source control','connected'],['Slack','message-square','Team notifications','connected'],['Jira','kanban','Issue tracking','connected'],['PagerDuty','siren','Incident alerts','paused'],['Datadog','activity','Observability','connected'],['Linear','git-commit','Project planning','connected']];
+let EMAILS=[['GitHub','Security alert: payments-api','SQL injection detected in query builder','Critical','2m',false],['Vercel','Deployment failed: auth-service','Build error in production environment','High','18m',false],['Dependabot','5 dependency updates available','Weekly security update digest','Medium','1h',false],['Slack','PR review requested','sarah-k requested your review on #482','Medium','2h',true],['Linear','Sprint planning summary','Q3 roadmap items triaged by AI','Low','3h',true]];
+let DOCS=[['Architecture Overview','System design & service topology','book-open','Updated 2d ago'],['API Reference','REST & GraphQL endpoints','code','Auto-generated'],['Deployment Guide','CI/CD & release process','rocket','Updated 1w ago'],['Security Policies','Standards & compliance','shield','Updated 3d ago'],['Agent Playbooks','AI workforce operations','bot','Auto-generated'],['Runbooks','Incident response','alert-triangle','Updated 5d ago']];
+let APPROVALS=[['Code Engineer wants to merge refactor','auth-service · PR #481','High'],['Dependency Manager wants to update 5 packages','web-platform','Medium'],['DevOps Engineer wants to deploy to production','payments-api','Critical'],['Security Auditor wants to rotate exposed secret','ml-inference','Critical'],['Documentation Agent wants to publish docs','all-repos','Low']];
+let PROJECT_COLS=[{t:'Backlog',c:'mtext',items:[['Migrate to GraphQL v2',12],['Redesign checkout flow',7],['Add SSO support',3]]},{t:'In Progress',c:'violet',items:[['Idempotency keys',12],['Session refactor',5],['Streaming checkout',9]]},{t:'Review',c:'warn',items:[['Payment webhooks',12],['Rate limiting',5]]},{t:'Done',c:'ok',items:[['GraphQL schema',12],['Test coverage',7],['Preview deploys',3]]}];
+
+const statusColor={good:'ok',healthy:'ok',ready:'ok',success:'ok',active:'ok',connected:'ok',passing:'ok',approved:'ok',clean:'ok',resolved:'ok',completed:'ok',warning:'warn',degraded:'warn',running:'violet',building:'violet',queued:'violet',pending:'warn',review:'warn',draft:'mtext',idle:'mtext',paused:'warn',triaged:'warn',changes:'warn',critical:'crit',failed:'crit',error:'crit',failing:'crit',conflict:'crit',open:'warn',cancelled:'mtext'};
+const sevColor={Critical:'crit',High:'crit',Medium:'warn',Low:'stext'};
+const HEX={ok:'#22C55E',warn:'#F59E0B',crit:'#EF4444',violet:'#A78BFA',accent:'#FF6A00',mtext:'#71717A',stext:'#A1A1AA'};
+function badge(text,color){const c=statusColor[text]||statusColor[color]||color;const h=HEX[c]||'#A1A1AA';return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium border capitalize touch-target" style="background:${h}14;color:${h};border-color:${h}30"><span class="w-1.5 h-1.5 rounded-full" style="background:${h}"></span>${text}</span>`}
+function pill(text,color){const h=HEX[color]||'#A1A1AA';return `<span class="inline-flex px-2 py-0.5 rounded-md text-[11px] font-medium capitalize touch-target" style="background:${h}14;color:${h}">${text}</span>`}
+function pageHeader(title,desc,actions=''){return `<div class="flex flex-wrap items-start justify-between gap-4 mb-6"><div class="min-w-0"><h1 class="text-[26px] leading-tight font-extrabold tracking-tight truncate">${title}</h1><p class="text-stext text-sm mt-1 truncate">${desc}</p></div><div class="flex flex-wrap items-center gap-2">${actions}</div></div>`}
+function btn(label,icon,primary=false,onclick=''){return `<button onclick="${onclick}" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold transition touch-target ${primary?'bg-accent hover:bg-orange-600 text-white shadow-lg shadow-accent/20':'bg-surface2 hover:bg-bdr text-stext border border-bdr'}">${icon?`<i data-lucide="${icon}" class="w-4 h-4"></i>`:''}${label}</button>`}
+function card(inner,extra=''){return `<div class="bg-surface border border-bdr rounded-2xl ${extra}">${inner}</div>`}
+function demoNote(){return `<div class="flex items-center gap-2 text-[11px] text-mtext mb-4 touch-target"><i data-lucide="info" class="w-3.5 h-3.5 shrink-0"></i><span><span class="text-stext font-medium">Phase 1 Frontend</span> — demonstration data only. No backend, deployments, or external services are connected.</span></div>`}
+function kpi(label,value,icon,color,sub,spark){const h=HEX[color]||'#FF6A00';return `<div class="kpi-card bg-surface border border-bdr rounded-2xl p-4 hover:border-bdr transition group touch-card"><div class="flex items-start justify-between"><div class="w-9 h-9 rounded-lg flex items-center justify-center touch-target" style="background:${h}16;color:${h}"><i data-lucide="${icon}" class="w-[18px] h-[18px]"></i></div>${spark?`<span class="text-[11px] ${spark.startsWith('+')?'text-ok':'text-crit'} font-semibold">${spark}</span>`:''}</div><div class="mt-3 text-2xl font-extrabold tracking-tight">${value}</div><div class="text-xs text-stext mt-0.5">${label}</div>${sub?`<div class="text-[11px] text-mtext mt-1">${sub}</div>`:''}</div>`}
+function toast(title,msg,type='ok'){const h=HEX[type]||HEX.ok;const icon=type==='crit'?'alert-triangle':type==='warn'?'clock':'check-circle';const id='t'+Date.now()+Math.random().toString(16).slice(2);const el=document.createElement('div');el.id=id;el.className='toast-in bg-surface border border-bdr rounded-xl shadow-2xl p-3.5 flex gap-3 touch-card';el.innerHTML=`<div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 touch-target" style="background:${h}16;color:${h}"><i data-lucide="${icon}" class="w-4 h-4"></i></div><div class="flex-1 min-w-0"><div class="text-sm font-semibold leading-tight">${title}</div><div class="text-xs text-stext mt-0.5 leading-snug">${msg}</div></div><button onclick="document.getElementById('${id}').remove()" class="text-mtext hover:text-ptext shrink-0 touch-target"><i data-lucide="x" class="w-4 h-4"></i></button>`;document.getElementById('toasts').appendChild(el);lucide.createIcons();setTimeout(()=>{el.style.opacity='0';el.style.transition='opacity .3s';setTimeout(()=>el.remove(),320)},3800)}
+
+// ---------- RESPONSIVE UTILITIES ----------
+function isMobile(){return window.innerWidth < 640}
+function isTablet(){return window.innerWidth >= 640 && window.innerWidth < 1024}
+function isDesktop(){return window.innerWidth >= 1024}
+function updateResponsiveClasses(){document.body.classList.toggle('mobile',isMobile());document.body.classList.toggle('tablet',isTablet());document.body.classList.toggle('desktop',isDesktop())}
+window.addEventListener('resize',()=>{updateResponsiveClasses();updateBottomNavBadges()})
+updateResponsiveClasses()
+
+// ---------- SIDEBAR & NAV ----------
+function buildNav(){const nav=document.getElementById('nav');nav.innerHTML=NAV.map(([key,label,icon])=>`<button onclick="navigate('${key}')" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-stext hover:bg-surface2 transition w-full touch-target" data-key="${key}"><i data-lucide="${icon}" class="w-5 h-5 shrink-0"></i><span class="nav-text truncate">${label}</span><span class="nav-ind w-0.5 h-6 rounded-l-full bg-accent opacity-0"></span></button>`).join('');setActiveNav();lucide.createIcons()}
+function setActiveNav(){document.querySelectorAll('.nav-item').forEach(b=>{b.classList.toggle('active',b.dataset.key===current)})}
+function toggleSidebar(){const s=document.getElementById('sidebar');const btn=document.getElementById('sidebarToggle');const expanded=s.classList.toggle('expanded');btn.setAttribute('aria-expanded',expanded);if(expanded){document.getElementById('drawerOverlay').classList.add('visible')}else{document.getElementById('drawerOverlay').classList.remove('visible')}}
+function openMobileSidebar(){document.getElementById('sidebar').classList.add('open');document.getElementById('drawerOverlay').classList.add('visible');document.getElementById('mobileMenuBtn').setAttribute('aria-expanded','true')}
+function closeMobileSidebar(){document.getElementById('sidebar').classList.remove('open');document.getElementById('drawerOverlay').classList.remove('visible');document.getElementById('mobileMenuBtn').setAttribute('aria-expanded','false')}
+function collapseSidebar(){const s=document.getElementById('sidebar');s.classList.toggle('collapsed');document.getElementById('collapseBtn').querySelector('i').setAttribute('data-lucide',s.classList.contains('collapsed')?'panel-right':'panel-left');lucide.createIcons()}
+
+// ---------- BOTTOM NAV ----------
+function updateBottomNavBadges(){const ai=MISSIONS.filter(m=>m[4]==='running').length;document.getElementById('bottomNavAiBadge').textContent=ai;document.getElementById('bottomNavAiBadge').style.display=ai?'flex':'none';const notif=APPROVALS.length+7;document.getElementById('bottomNavNotifBadge').textContent=notif;document.getElementById('bottomNavNotifBadge').style.display=notif?'flex':'none'}
+
+// ---------- PAGES ----------
+const PAGES={};
+PAGES.command=()=>{setTimeout(renderCharts,60);return `
+${pageHeader('Command Center','Unified operational overview of your engineering ecosystem.',btn('Generate Report','file-text',false,"toast('Report queued','Weekly operational report will be compiled by Reporting Agent. (Simulated)','ok')")+btn('Scan Repositories','radar',true,"runRepoScan()"))}
+${demoNote()}
+<div class="kpi-grid grid gap-3 mb-5">
+${kpi('Repositories',KPI.repos,'git-branch','accent','Across 3 orgs','+4')}${kpi('Open Pull Requests',KPI.openPRs,'git-pull-request','violet','6 need review','+2')}${kpi('Failed Workflows',KPI.failedWf,'alert-triangle','crit','Last 24h','-1')}${kpi('Active Deployments',KPI.activeDeploys,'rocket','ok','2 in progress','+3')}
+${kpi('Security Findings',KPI.vulns,'shield-alert','crit','3 critical','-5')}${kpi('Active AI Agents',KPI.activeAgents,'bot','violet','of 12 agents','+1')}${kpi('Pending Approvals',APPROVALS.length,'clock','warn','Avg wait 2h','')}${kpi('Infra Health',KPI.infraHealth+'%','server','ok','All systems','+0.2')}
+</div>
+<div class="grid card-grid gap-4 mb-4">
+${card(`<div class="p-5"><div class="flex items-center justify-between mb-4"><h3 class="font-semibold">Operational Overview</h3>${badge('healthy','ok')}</div><div class="space-y-1">
+<div class="flex items-center justify-between py-2.5 border-b border-bdr/60"><span class="text-sm text-stext">Overall Status</span><span class="text-sm font-semibold text-ok">Operational</span></div>
+<div class="flex items-center justify-between py-2.5 border-b border-bdr/60"><span class="text-sm text-stext">Last Sync</span><span id="syncTime" class="text-sm font-medium font-mono">--:--:-- UTC</span></div>
+<div class="flex items-center justify-between py-2.5 border-b border-bdr/60"><span class="text-sm text-stext">Active Incidents</span><span class="text-sm font-semibold text-warn">1 Minor</span></div>
+<div class="pt-3"><div class="flex items-center gap-2 text-sm text-crit mb-2 font-medium"><i data-lucide="alert-octagon" class="w-4 h-4"></i>Critical Alerts</div><div class="space-y-2">
+<button onclick="openFinding(0)" class="w-full text-left flex items-start gap-2 p-2.5 rounded-lg bg-crit/5 border border-crit/20 hover:border-crit/40 touch-card touch-target"><i data-lucide="shield-alert" class="w-4 h-4 text-crit mt-0.5 shrink-0"></i><div class="text-xs"><div class="font-medium">SQL injection risk in payments-api</div><div class="text-mtext mt-0.5">Detected 18m ago · Security Auditor</div></div></button>
+<button onclick="openWorkflow(3)" class="w-full text-left flex items-start gap-2 p-2.5 rounded-lg bg-crit/5 border border-crit/20 hover:border-crit/40 touch-card touch-target"><i data-lucide="x-circle" class="w-4 h-4 text-crit mt-0.5 shrink-0"></i><div class="text-xs"><div class="font-medium">Workflow failed: auth-service CI</div><div class="text-mtext mt-0.5">Unit test assertion failed</div></div></button>
+</div></div></div></div>`)}
+${card(`<div class="p-5"><h3 class="font-semibold mb-1">Activity Timeline</h3><p class="text-xs text-mtext mb-3">Recent events across the workspace</p><div class="space-y-3.5 max-h-[340px] overflow-y-auto pr-1">
+${[['git-commit','accent','Commit pushed to <b>web-platform</b>','feat: add idempotency keys','2m'],['git-pull-request','violet','PR #482 opened by sarah-k','Add idempotency keys to payments','5m'],['x-circle','crit','Workflow failed in <b>auth-service</b>','Unit test assertion failed','11m'],['rocket','ok','Deployment ready for <b>web-platform</b>','Production · paeoc.dev','14m'],['shield-alert','crit','Security finding in <b>payments-api</b>','SQL injection risk','18m'],['bot','violet','Agent completed mission','QA added 47 tests to checkout-ui','34m'],['git-merge','ok','PR #475 merged to main','Upgrade GraphQL schema v2','1h']].map(([ic,c,t,s,tm])=>`<div class="flex gap-3 touch-card"><div class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 touch-target" style="background:${HEX[c]}16;color:${HEX[c]}"><i data-lucide="${ic}" class="w-3.5 h-3.5"></i></div><div class="flex-1 min-w-0"><div class="text-xs leading-tight">${t}</div><div class="text-[11px] text-mtext truncate">${s}</div></div><span class="text-[10px] text-mtext shrink-0">${tm}</span></div>`).join('')}
+</div></div>`)}
+${card(`<div class="p-5"><h3 class="font-semibold flex items-center gap-2 mb-4"><i data-lucide="brain-circuit" class="w-4 h-4 text-violet"></i>AI Operations</h3>
+<div class="stats-grid-4 grid grid-cols-2 gap-3 mb-4">
+<div class="p-3 rounded-xl bg-surface2 border border-bdr"><div class="text-2xl font-extrabold text-violet">9</div><div class="text-[11px] text-stext">Running Agents</div></div>
+<div class="p-3 rounded-xl bg-surface2 border border-bdr"><div class="text-2xl font-extrabold text-ok">134</div><div class="text-[11px] text-stext">Completed Missions</div></div>
+<div class="p-3 rounded-xl bg-surface2 border border-bdr"><div class="text-2xl font-extrabold text-crit">6</div><div class="text-[11px] text-stext">Failed Missions</div></div>
+<div class="p-3 rounded-xl bg-surface2 border border-bdr"><div class="text-2xl font-extrabold text-warn">${APPROVALS.length}</div><div class="text-[11px] text-stext">Pending Approvals</div></div></div>
+<button onclick="navigate('ai')" class="relative w-full h-16 rounded-xl bg-surface2 border border-bdr overflow-hidden flex items-center justify-center hover:border-violet/40 transition touch-card touch-target"><div class="absolute inset-0 scan-line"></div><div class="text-xs text-violet font-semibold flex items-center gap-2 relative"><i data-lucide="activity" class="w-4 h-4"></i>AI Activity Monitor · Live — Open Mission Control</div></button>
+</div>`)}
+</div>
+<div class="grid card-grid gap-4">
+${card(`<div class="p-5"><h3 class="font-semibold mb-1">Engineering Performance</h3><p class="text-xs text-mtext mb-4">Workflow success rate & deployment frequency · 14 days</p><div class="chart-container h-[190px]"><canvas id="perfChart"></canvas></div></div>`,'lg:col-span-2')}
+${card(`<div class="p-5"><h3 class="font-semibold mb-1">Open Issue Trend</h3><p class="text-xs text-mtext mb-4">Across all repositories</p><div class="chart-container h-[150px]"><canvas id="issueChart"></canvas></div><div class="stats-grid-6 grid grid-cols-3 gap-2 mt-4 text-center"><div><div class="text-lg font-extrabold">4.2m</div><div class="text-[10px] text-mtext">Avg Build</div></div><div><div class="text-lg font-extrabold text-ok">96.4%</div><div class="text-[10px] text-mtext">Success Rate</div></div><div><div class="text-lg font-extrabold text-accent">31</div><div class="text-[10px] text-mtext">Deploys/wk</div></div></div></div>`)}
+</div>`;updateSync()};
+
+PAGES.ai=()=>{setTimeout(renderAiChart,60);const running=MISSIONS.filter(m=>m[4]==='running').length;return `
+${pageHeader('AI Operations','Mission control for your autonomous AI engineering workforce.',btn('Mission History','history',false,"document.getElementById('missionTableCard')?.scrollIntoView({behavior:'smooth'})")+btn('New Mission','plus',true,"document.getElementById('missionTitle')?.focus();document.getElementById('newMissionCard')?.scrollIntoView({behavior:'smooth'})"))}
+${demoNote()}
+<div class="kpi-grid grid gap-3 mb-5">${kpi('Total Missions',140+MISSIONS.length-7,'target','accent','All time','')}${kpi('Running',running,'play-circle','violet','Live now','')}${kpi('Completed',MISSIONS.filter(m=>m[4]==='completed').length+127,'check-circle','ok','95.7% rate','')}${kpi('Failed',MISSIONS.filter(m=>m[4]==='failed').length+3,'x-circle','crit','Auto-retried','')}</div>
+<div class="grid card-grid gap-4 mb-4">
+<div id="newMissionCard">${card(`<div class="p-5"><h3 class="font-semibold mb-3">Create Mission</h3><div class="space-y-3">
+<div><label class="text-xs text-stext mb-1.5 block">Mission Title</label><input id="missionTitle" class="w-full bg-surface2 border border-bdr rounded-lg px-3 py-2.5 text-sm outline-none focus:border-accent/60 touch-target" placeholder="e.g. Audit repository standards" onkeydown="if(event.key==='Enter')queueMission()"></div>
+<div class="grid grid-cols-2 gap-3"><div><label class="text-xs text-stext mb-1.5 block">Assign Agent</label><select id="missionAgent" class="w-full bg-surface2 border border-bdr rounded-lg px-3 py-2.5 text-sm outline-none focus:border-accent/60 touch-target">${AGENTS.map(a=>`<option>${a[0]}</option>`).join('')}</select></div>
+<div><label class="text-xs text-stext mb-1.5 block">Priority</label><select id="missionPriority" class="w-full bg-surface2 border border-bdr rounded-lg px-3 py-2.5 text-sm outline-none touch-target"><option>Critical</option><option selected>High</option><option>Medium</option><option>Low</option></select></div></div>
+<div><label class="text-xs text-stext mb-1.5 block">Target Repository</label><select id="missionRepo" class="w-full bg-surface2 border border-bdr rounded-lg px-3 py-2.5 text-sm outline-none touch-target">${REPOS.map(r=>`<option>${r[0]}</option>`).join('')}</select></div>
+<button onclick="queueMission()" class="w-full inline-flex justify-center items-center gap-2 px-3.5 py-2.5 rounded-lg text-sm font-semibold bg-accent hover:bg-orange-600 text-white shadow-lg shadow-accent/20 touch-target"><i data-lucide="send" class="w-4 h-4"></i>Queue Mission</button>
+<p class="text-[11px] text-mtext flex gap-1.5"><i data-lucide="shield-check" class="w-3.5 h-3.5 shrink-0 mt-0.5"></i>Critical actions always require human approval in this simulated queue.</p>
+</div></div>`)}</div>
+${card(`<div class="p-5"><h3 class="font-semibold mb-1">AI Activity Monitor</h3><p class="text-xs text-mtext mb-4">Agent token throughput · simulated live feed</p><div class="chart-container h-[220px]"><canvas id="aiChart"></canvas></div></div>`,'lg:col-span-2')}
+</div>
+<div id="missionTableCard">${card(`<div class="p-5"><div class="flex flex-wrap items-center justify-between gap-3 mb-4"><h3 class="font-semibold">Mission Queue & History</h3><div class="flex gap-1.5 text-xs flex-wrap">${['All','Running','Completed','Failed','Queued'].map(t=>`<button onclick="setMissionFilter('${t}')" class="px-2.5 py-1.5 rounded-md font-medium touch-target ${missionFilter===t?'bg-accent/15 text-accent':'text-mtext hover:bg-surface2'}">${t}</button>`).join('')}</div></div>
+<div class="overflow-x-auto table-responsive"><table class="w-full text-sm min-w-[640px]"><thead><tr class="text-left border-b border-bdr text-stext"><th class="pb-3 font-medium">Mission</th><th class="pb-3 font-medium">Agent</th><th class="pb-3 font-medium">Repo</th><th class="pb-3 font-medium">Priority</th><th class="pb-3 font-medium">Status</th><th class="pb-3 font-medium">Duration</th><th class="pb-3"></th></tr></thead><tbody id="missionsBody">${missionRows()}</tbody></table></div>
+<div class="table-card space-y-2">
+${MISSIONS.map((m,i)=>`<button onclick="openMission(${i})" class="w-full text-left p-3 rounded-xl bg-surface2 border border-bdr touch-card touch-target"><div class="flex items-center justify-between"><div class="font-medium truncate">${m[0]}</div>${badge(m[4],statusColor[m[4]])}</div><div class="text-[11px] text-mtext mt-1 flex flex-wrap gap-3"><span>${m[1]}</span><span class="font-mono">${m[2]}</span><span>${pill(m[3],sevColor[m[3]]||'stext')}</span><span>Duration: ${m[6]}</span></div><div class="text-[11px] text-stext mt-1 truncate">${m[7]}</div></button>`).join('')}
+</div>
+${MISSIONS.length===0?'<p class="text-center text-sm text-mtext py-8">No missions match this filter.</p>':''}
+</div>`)}</div>`};
+
+function missionRows(){const f=missionFilter.toLowerCase();const list=MISSIONS.map((m,i)=>[m,i]).filter(([m])=>f==='all'||m[4]===f);if(!list.length)return `<tr><td colspan="7" class="py-8 text-center text-mtext text-sm">No ${missionFilter.toLowerCase()} missions.</td></tr>`;return list.map(([m,i])=>`<tr class="border-b border-bdr/40 hover:bg-surface2/60 transition cursor-pointer touch-card" onclick="openMission(${i})"><td class="py-3 pr-4"><div class="font-medium max-w-[280px] truncate">${m[0]}</div><div class="text-[11px] text-mtext">Started ${m[5]}</div></td><td class="py-3 pr-4 text-stext whitespace-nowrap">${m[1]}</td><td class="py-3 pr-4 font-mono text-xs text-stext">${m[2]}</td><td class="py-3 pr-4">${pill(m[3],sevColor[m[3]]||'stext')}</td><td class="py-3 pr-4">${badge(m[4],statusColor[m[4]])}</td><td class="py-3 pr-4 font-mono text-xs text-stext">${m[6]}</td><td class="py-3"><i data-lucide="chevron-right" class="w-4 h-4 text-mtext"></i></td></tr>`).join('')}
+
+PAGES.repos=()=>`
+${pageHeader('Repositories','Manage and monitor all connected code repositories.',btn('Table View','table',false,"toast('View','Table view is simulated in Phase 1 — card grid remains active.','warn')")+btn('Scan All','radar',true,"runRepoScan()"))}
+${demoNote()}
+<div class="flex flex-wrap items-center gap-2 mb-4">
+<div class="flex items-center gap-2 bg-surface2 border border-bdr rounded-lg px-3 py-2 flex-1 min-w-[220px] touch-target"><i data-lucide="search" class="w-4 h-4 text-mtext"></i><input id="repoSearch" oninput="filterRepos(this.value)" class="bg-transparent text-sm outline-none flex-1 touch-target" placeholder="Search repositories, language, owner type…"></div>
+${['All Languages','All Health'].map((t,i)=>`<button onclick="filterReposByChip('${t}')" class="flex items-center gap-1.5 px-3 py-2 bg-surface2 border border-bdr rounded-lg text-sm text-stext hover:bg-bdr touch-target">${t}<i data-lucide="chevron-down" class="w-3.5 h-3.5"></i></button>`).join('')}
+<span id="repoCount" class="text-xs text-mtext">${REPOS.length} repositories</span></div>
+<div id="repoGrid" class="card-grid grid gap-4">${repoCards(REPOS.map((r,i)=>i))}</div>
+<div class="table-card space-y-2">
+${REPOS.map((r,i)=>`<button onclick="openRepo(${i})" class="w-full text-left p-4 rounded-xl bg-surface border border-bdr touch-card touch-target"><div class="flex items-start justify-between mb-3"><div class="flex items-center gap-2.5"><div class="w-8 h-8 rounded-lg bg-surface2 border border-bdr flex items-center justify-center"><i data-lucide="git-branch" class="w-4 h-4 text-accent"></i></div><div><div class="font-semibold text-sm">${r[0]}</div><div class="text-[11px] text-mtext">${r[1]}</div></div></div>${badge(r[7],statusColor[r[7]])}</div><div class="flex items-center gap-2 text-[11px] text-stext mb-3"><span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-violet"></span>${r[2]}</span><span class="inline-flex items-center gap-1 font-mono"><i data-lucide="git-branch" class="w-3 h-3"></i>${r[3]}</span></div><div class="grid grid-cols-3 gap-2 text-center pt-3 border-t border-bdr/60"><div><div class="text-sm font-bold">${r[4]}</div><div class="text-[10px] text-mtext">Issues</div></div><div><div class="text-sm font-bold">${r[5]}</div><div class="text-[10px] text-mtext">Open PRs</div></div><div><div class="text-sm font-bold text-stext">${r[6]}</div><div class="text-[10px] text-mtext">Activity</div></div></div></button>`).join('')}
+</div>`;
+
+function repoCards(idxs){if(!idxs.length)return `<div class="col-span-full text-center py-14 text-mtext text-sm">No repositories match your search.</div>`;return idxs.map(i=>{const r=REPOS[i];return `<div class="bg-surface border border-bdr rounded-2xl p-4 hover:border-accent/40 transition cursor-pointer touch-card touch-target" onclick="openRepo(${i})"><div class="flex items-start justify-between mb-3"><div class="flex items-center gap-2.5"><div class="w-8 h-8 rounded-lg bg-surface2 border border-bdr flex items-center justify-center"><i data-lucide="git-branch" class="w-4 h-4 text-accent"></i></div><div><div class="font-semibold text-sm">${r[0]}</div><div class="text-[11px] text-mtext">${r[1]}</div></div></div>${badge(r[7],statusColor[r[7]])}</div><div class="flex items-center gap-2 text-[11px] text-stext mb-3"><span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-violet"></span>${r[2]}</span><span class="inline-flex items-center gap-1 font-mono"><i data-lucide="git-branch" class="w-3 h-3"></i>${r[3]}</span></div><div class="grid grid-cols-3 gap-2 text-center pt-3 border-t border-bdr/60"><div><div class="text-sm font-bold">${r[4]}</div><div class="text-[10px] text-mtext">Issues</div></div><div><div class="text-sm font-bold">${r[5]}</div><div class="text-[10px] text-mtext">Open PRs</div></div><div><div class="text-sm font-bold text-stext">${r[6]}</div><div class="text-[10px] text-mtext">Activity</div></div></div></div>`}).join('')}
+
+PAGES.prs=()=>`
+${pageHeader('Pull Requests','Multi-dimensional AI-assisted code review workspace.',btn('Filters','filter',false,"toast('Filters','Filter by clicking a status stat below.','ok');document.getElementById('prList')?.scrollIntoView({behavior:'smooth'})")+btn('Review Queue','git-pull-request',true,"toast('Review Queue','6 PRs need review. Top item: PR #482. (Simulated)','ok');openPR(0)"))}
+${demoNote()}
+<div class="stats-grid-6 grid gap-3 mb-5">${[['Open',14,'warn','open'],['Draft',3,'mtext','draft'],['Review Requested',6,'violet','pending'],['Changes',4,'crit','changes'],['Approved',9,'ok','approved'],['Conflicts',2,'crit','conflict']].map(([l,v,c,k])=>`<button onclick="filterPRs('${k}')" class="text-left bg-surface border border-bdr rounded-2xl p-3.5 hover:border-bdr touch-card touch-target"><div class="text-xl font-extrabold" style="color:${HEX[c]}">${v}</div><div class="text-[11px] text-stext mt-0.5">${l}</div></button>`).join('')}</div>
+${card(`<div class="p-5"><div class="flex items-center justify-between mb-4"><h3 class="font-semibold">Open Pull Requests</h3><span id="prFilterLabel" class="text-[11px] text-mtext">Showing all</span></div>
+<div class="overflow-x-auto table-responsive"><div id="prList" class="space-y-2">${prRows(PRS.map((p,i)=>i))}</div></div>
+<div class="table-card space-y-2" id="prListCards">
+${PRS.map((p,i)=>`<button onclick="openPR(${i})" class="w-full text-left p-4 rounded-xl bg-surface2 border border-bdr touch-card touch-target"><div class="flex items-center gap-3"><div class="w-9 h-9 rounded-lg bg-violet/10 flex items-center justify-center shrink-0"><i data-lucide="git-pull-request" class="w-4 h-4 text-violet"></i></div><div class="flex-1 min-w-0"><div class="flex items-center gap-2"><span class="font-mono text-xs text-mtext">#${p[0]}</span><span class="font-medium text-sm truncate">${p[1]}</span></div><div class="text-[11px] text-mtext mt-0.5 flex items-center gap-2 flex-wrap"><span>${p[2]}</span><span>·</span><span>@${p[3]}</span><span>·</span><span class="font-mono">${p[4]} → ${p[5]}</span></div></div><div class="shrink-0 flex items-center gap-2">${badge(p[7],statusColor[p[7]])}${badge(p[8],statusColor[p[8]])}</div></div></button>`).join('')}
+</div>
+</div>`)}`;
+
+function prRows(idxs){if(!idxs.length)return `<p class="text-center text-sm text-mtext py-8">No pull requests in this state.</p>`;return idxs.map(i=>{const p=PRS[i];return `<div class="flex items-center gap-3 p-3 rounded-xl bg-surface2 border border-bdr hover:border-accent/40 transition cursor-pointer touch-card touch-target" onclick="openPR(${i})"><div class="w-9 h-9 rounded-lg bg-violet/10 flex items-center justify-center shrink-0"><i data-lucide="git-pull-request" class="w-4 h-4 text-violet"></i></div><div class="flex-1 min-w-0"><div class="flex items-center gap-2"><span class="font-mono text-xs text-mtext">#${p[0]}</span><span class="font-medium text-sm truncate">${p[1]}</span></div><div class="text-[11px] text-mtext mt-0.5 flex items-center gap-2 flex-wrap"><span>${p[2]}</span><span>·</span><span>@${p[3]}</span><span>·</span><span class="font-mono">${p[4]} → ${p[5]}</span></div></div><div class="hidden md:flex items-center gap-2 shrink-0">${badge(p[7],statusColor[p[7]])}${badge(p[8],statusColor[p[8]])}</div><i data-lucide="chevron-right" class="w-4 h-4 text-mtext shrink-0"></i></div>`}).join('')}
+
+PAGES.cicd=()=>`
+${pageHeader('CI/CD & Workflows','Monitor pipeline execution across all repositories.',btn('Repository: web-platform','git-branch',false,"toast('Repository','Showing web-platform pipelines (simulated).','ok')")+btn('Run Workflow','play',true,"runWorkflow()"))}
+${demoNote()}
+<div class="kpi-grid grid gap-3 mb-5">${[['Successful',218,'ok','check-circle'],['Failed',WORKFLOWS.filter(w=>w[6]==='failed').length+3,'crit','x-circle'],['Running',WORKFLOWS.filter(w=>w[6]==='running').length,'violet','loader'],['Cancelled',3,'mtext','ban'],['Avg Duration','4.2m','accent','clock']].map(([l,v,c,ic])=>`<div class="bg-surface border border-bdr rounded-2xl p-4 flex items-center gap-3 touch-card"><div class="w-9 h-9 rounded-lg flex items-center justify-center touch-target" style="background:${HEX[c]}16;color:${HEX[c]}"><i data-lucide="${ic}" class="w-4 h-4 ${l==='Running'?'spin':''}"></i></div><div><div class="text-lg font-extrabold">${v}</div><div class="text-[11px] text-stext">${l}</div></div></div>`).join('')}</div>
+${card(`<div class="p-5"><h3 class="font-semibold mb-4">Execution History</h3>
+<div class="overflow-x-auto table-responsive"><table class="w-full text-sm min-w-[680px]"><thead><tr class="text-left border-b border-bdr text-stext"><th class="pb-3 font-medium">Workflow</th><th class="pb-3 font-medium">Run</th><th class="pb-3 font-medium">Branch</th><th class="pb-3 font-medium">Trigger</th><th class="pb-3 font-medium">Duration</th><th class="pb-3 font-medium">Status</th><th class="pb-3"></th></tr></thead><tbody>
+${WORKFLOWS.map((w,i)=>`<tr class="border-b border-bdr/40 hover:bg-surface2/60 transition cursor-pointer touch-card" onclick="openWorkflow(${i})"><td class="py-3 pr-4 font-medium">${w[0]}</td><td class="py-3 pr-4 font-mono text-xs text-mtext">${w[1]}</td><td class="py-3 pr-4 font-mono text-xs text-stext">${w[2]}</td><td class="py-3 pr-4 text-stext capitalize">${w[4]}</td><td class="py-3 pr-4 font-mono text-xs text-stext">${w[5]}</td><td class="py-3 pr-4">${badge(w[6],statusColor[w[6]])}</td><td class="py-3"><i data-lucide="chevron-right" class="w-4 h-4 text-mtext"></i></td></tr>`).join('')}
+</tbody></table></div>
+<div class="table-card space-y-2">
+${WORKFLOWS.map((w,i)=>`<button onclick="openWorkflow(${i})" class="w-full text-left p-4 rounded-xl bg-surface2 border border-bdr touch-card touch-target"><div class="flex items-center justify-between"><div class="font-medium">${w[0]}</div>${badge(w[6],statusColor[w[6]])}</div><div class="text-[11px] text-mtext mt-1 flex flex-wrap gap-4"><span class="font-mono">${w[1]}</span><span class="font-mono">${w[2]}</span><span>${w[4]}</span><span>${w[5]}</span></div>${w[6]==='failed'?`<div class="text-[11px] text-crit mt-1 font-mono">${w[8]}</div>`:''}</button>`).join('')}
+</div>
+</div>`)}`;
+
+PAGES.deploy=()=>`
+${pageHeader('Deployments','Track production and preview deployments in real time.',btn('Environments','layers',false,"toast('Environments','Production, Preview and Staging are configured (simulated).','ok')")+btn('Deploy','rocket',true,"newDeploy()"))}
+${demoNote()}
+<div class="kpi-grid grid gap-3 mb-5">${kpi('Production',12,'globe','ok',DEPLOYS.filter(d=>d[7]==='healthy').length+' healthy','')}${kpi('Preview',24,'eye','violet',DEPLOYS.filter(d=>d[6]==='building').length+' building','')}${kpi('Deploy Freq','31/wk','trending-up','accent','+12%','')}${kpi('Avg Build','4m 12s','timer','warn','-8s','')}</div>
+${card(`<div class="p-5"><h3 class="font-semibold mb-4">Recent Deployments</h3>
+<div class="overflow-x-auto table-responsive"><table class="w-full text-sm"><thead><tr class="text-left border-b border-bdr text-stext"><th class="pb-3 font-medium">Service</th><th class="pb-3 font-medium">Env</th><th class="pb-3 font-medium">Branch</th><th class="pb-3 font-medium">Commit</th><th class="pb-3 font-medium">Duration</th><th class="pb-3 font-medium">Status</th><th class="pb-3"></th></tr></thead><tbody>
+${DEPLOYS.map((d,i)=>`<tr class="border-b border-bdr/40 hover:bg-surface2/60 transition cursor-pointer touch-card" onclick="openDeploy(${i})"><td class="py-3 pr-4 font-medium">${d[0]}</td><td class="py-3 pr-4">${pill(d[1],d[1]==='Production'?'accent':'violet')}</td><td class="py-3 pr-4 font-mono text-xs text-stext">${d[2]}</td><td class="py-3 pr-4 font-mono text-xs text-stext">${d[3]}</td><td class="py-3 pr-4 font-mono text-xs text-stext">${d[4]}</td><td class="py-3 pr-4">${badge(d[6],statusColor[d[6]])}</td><td class="py-3"><i data-lucide="chevron-right" class="w-4 h-4 text-mtext"></i></td></tr>`).join('')}
+</tbody></table></div>
+<div class="table-card space-y-2">
+${DEPLOYS.map((d,i)=>`<button onclick="openDeploy(${i})" class="w-full text-left p-4 rounded-xl bg-surface2 border border-bdr touch-card touch-target"><div class="flex items-center justify-between"><div class="flex items-center gap-2"><span class="font-semibold text-sm">${d[0]}</span>${pill(d[1],d[1]==='Production'?'accent':'violet')}</div>${badge(d[6],statusColor[d[6]])}</div><div class="text-[11px] text-mtext mt-1 flex flex-wrap gap-3 font-mono"><span>${d[2]}</span><span>${d[3]}</span><span class="text-accent">${d[5]}</span><span>${d[4]}</span></div><div class="text-[11px] text-stext mt-1">${d[7]!=='—'?badge(d[7],statusColor[d[7]]):''}</div></button>`).join('')}
+</div>
+</div>`)}`;
+
+PAGES.auto=()=>`
+${pageHeader('Automations','Build and manage event-driven operational automations.',btn('Execution History','history',false,"toast('History','2,209 total automation runs (simulated).','ok')")+btn('New Automation','plus',true,"document.getElementById('autoName')?.focus()"))}
+${demoNote()}
+<div class="kpi-grid grid gap-3 mb-5">${kpi('Total',AUTOMATIONS.length,'zap','accent','','')}${kpi('Active',AUTOMATIONS.filter(a=>a[3]==='active').length,'play-circle','ok','','')}${kpi('Paused',AUTOMATIONS.filter(a=>a[3]==='paused').length,'pause-circle','warn','','')}${kpi('Failed',AUTOMATIONS.filter(a=>a[3]==='failed').length,'x-circle','crit','','')}</div>
+<div class="grid card-grid gap-4">
+${card(`<div class="p-5"><h3 class="font-semibold mb-4">Automation Builder</h3><div class="space-y-3">
+<div><label class="text-xs text-stext mb-1.5 block">Automation Name</label><input id="autoName" class="w-full bg-surface2 border border-bdr rounded-lg px-3 py-2.5 text-sm outline-none focus:border-accent/60 touch-target" placeholder="e.g. PR auto-review"></div>
+<div class="p-3 rounded-xl bg-surface2 border border-bdr"><div class="text-[11px] text-violet font-bold mb-2 flex items-center gap-1"><i data-lucide="zap" class="w-3.5 h-3.5"></i>TRIGGER</div><select id="autoTrigger" class="w-full bg-bg border border-bdr rounded-lg px-3 py-2 text-sm outline-none touch-target"><option>PR opened</option><option>Issue opened</option><option>Deploy failed</option><option>Schedule — 02:00 UTC</option><option>Schedule — weekly</option></select></div>
+<div class="flex justify-center"><i data-lucide="arrow-down" class="w-4 h-4 text-mtext"></i></div>
+<div class="p-3 rounded-xl bg-surface2 border border-bdr"><div class="text-[11px] text-warn font-bold mb-2 flex items-center gap-1"><i data-lucide="git-branch" class="w-3.5 h-3.5"></i>CONDITION</div><select id="autoCondition" class="w-full bg-bg border border-bdr rounded-lg px-3 py-2 text-sm outline-none touch-target"><option>Repository matches</option><option>Label equals critical</option><option>Branch equals main</option></select></div>
+<div class="flex justify-center"><i data-lucide="arrow-down" class="w-4 h-4 text-mtext"></i></div>
+<div class="p-3 rounded-xl bg-surface2 border border-bdr"><div class="text-[11px] text-accent font-bold mb-2 flex items-center gap-1"><i data-lucide="play" class="w-3.5 h-3.5"></i>ACTION</div><select id="autoAction" class="w-full bg-bg border border-bdr rounded-lg px-3 py-2 text-sm outline-none touch-target"><option>Run AI agent</option><option>Create PR</option><option>Notify team</option><option>Rollback deploy</option></select></div>
+<div class="flex gap-2 pt-1">${btn('Save Active','power',true,"saveAutomation()")}</div></div></div>`)}
+${card(`<div class="p-5"><h3 class="font-semibold mb-4">Active Automations</h3><div class="space-y-2">
+${AUTOMATIONS.map((a,i)=>`<div class="flex items-center gap-3 p-3 rounded-xl bg-surface2 border border-bdr touch-card"><div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 touch-target" style="background:${HEX[statusColor[a[3]]]}16;color:${HEX[statusColor[a[3]]]}"><i data-lucide="zap" class="w-4 h-4"></i></div><div class="flex-1 min-w-0"><div class="font-medium text-sm truncate">${a[0]}</div><div class="text-[11px] text-mtext font-mono truncate">${a[1]} → ${a[2]}</div></div><div class="text-right shrink-0 hidden sm:block"><div class="text-xs font-bold">${a[4].toLocaleString()}</div><div class="text-[10px] text-mtext">runs</div></div>${badge(a[3],statusColor[a[3]])}<button title="Toggle" onclick="toggleAutomation(${i})" class="p-1.5 rounded-lg hover:bg-bdr shrink-0 touch-target"><i data-lucide="${a[3]==='active'?'pause':'play'}" class="w-4 h-4 text-stext"></i></button></div>`).join('')}
+</div></div>`,'lg:col-span-2')}
+</div>`;
+
+PAGES.agents=()=>`
+${pageHeader('Agent Workforce','Manage your autonomous AI engineering agents.',btn('Permissions','key',false,"toast('Permissions','Agents cannot execute critical actions without approval (simulated policy).','warn')")+btn('Deploy Agent','bot',true,"deployAgent()"))}
+${demoNote()}
+<div class="kpi-grid grid gap-3 mb-5">${kpi('Total Agents',AGENTS.length,'bot','violet','','')}${kpi('Active',AGENTS.filter(a=>a[3]==='active').length,'activity','ok','','')}${kpi('Idle',AGENTS.filter(a=>a[3]==='idle').length,'pause','mtext','','')}${kpi('Avg Performance','95.4%','gauge','accent','','')}</div>
+<div class="card-grid grid gap-4">
+${AGENTS.map((a,i)=>`<div class="bg-surface border border-bdr rounded-2xl p-4 hover:border-violet/40 transition cursor-pointer touch-card touch-target" onclick="openAgent(${i})"><div class="flex items-start justify-between mb-3"><div class="flex items-center gap-2.5"><div class="w-9 h-9 rounded-lg bg-violet/10 flex items-center justify-center relative"><i data-lucide="bot" class="w-[18px] h-[18px] text-violet"></i>${a[3]==='active'?'<span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-ok border-2 border-surface"></span>':''}</div><div><div class="font-semibold text-sm">${a[0]}</div><div class="text-[11px] text-mtext">${a[2]}</div></div></div>${badge(a[3],statusColor[a[3]])}</div><p class="text-xs text-stext leading-relaxed mb-3 min-h-[32px]">${a[1]}</p><div class="text-[11px] text-mtext mb-3 flex items-center gap-1.5"><i data-lucide="target" class="w-3 h-3 shrink-0"></i><span class="truncate">${a[4]}</span></div><div class="flex items-center justify-between pt-3 border-t border-bdr/60"><span class="inline-flex items-center gap-1 text-[11px] text-stext"><i data-lucide="cpu" class="w-3 h-3 text-violet"></i>${a[5]}</span><div class="flex items-center gap-1.5"><div class="w-16 h-1.5 rounded-full bg-surface2 overflow-hidden"><div class="h-full bg-ok" style="width:${a[7]}%"></div></div><span class="text-[11px] font-bold text-ok">${a[7]}%</span></div></div></div>`).join('')}
+</div>`;
+
+PAGES.security=()=>{setTimeout(renderSecChart,60);return `
+${pageHeader('Security Center','Centralized vulnerability and risk management.',btn('Export','download',false,"toast('Export','Findings exported as simulated JSON.','ok')")+btn('Run Audit','shield-check',true,"runAudit()"))}
+${demoNote()}
+<div class="kpi-grid grid gap-3 mb-5">${kpi('Total Findings',FINDINGS.filter(f=>f[5]!=='resolved').length+6,'shield-alert','crit','','')}${kpi('Critical',FINDINGS.filter(f=>f[1]==='Critical'&&f[5]==='open').length+2,'alert-octagon','crit','','')}${kpi('Secret Alerts',1,'key-round','warn','','')}${kpi('Security Score','B+','award','ok','','')}</div>
+<div class="grid card-grid gap-4">
+${card(`<div class="p-5"><h3 class="font-semibold mb-1">Risk Severity Distribution</h3><p class="text-xs text-mtext mb-4">Current open findings</p><div class="chart-container h-[220px]"><canvas id="secChart"></canvas></div></div>`)}
+${card(`<div class="p-5"><h3 class="font-semibold mb-4">Security Findings</h3>
+<div class="overflow-x-auto table-responsive"><table class="w-full text-sm min-w-[600px]"><thead><tr class="text-left border-b border-bdr text-stext"><th class="pb-3 font-medium">Finding</th><th class="pb-3 font-medium">Severity</th><th class="pb-3 font-medium">Repository</th><th class="pb-3 font-medium">Status</th><th class="pb-3"></th></tr></thead><tbody>
+${FINDINGS.map((f,i)=>`<tr class="border-b border-bdr/40 hover:bg-surface2/60 transition cursor-pointer touch-card" onclick="openFinding(${i})"><td class="py-3 pr-4"><div class="font-medium text-sm truncate max-w-[300px]">${f[0]}</div><div class="text-[11px] text-mtext font-mono">${f[2]}</div></td><td class="py-3 pr-4">${pill(f[1],sevColor[f[1]])}</td><td class="py-3 pr-4 font-mono text-xs text-stext">${f[2]}</td><td class="py-3 pr-4">${badge(f[5],statusColor[f[5]])}</td><td class="py-3"><i data-lucide="chevron-right" class="w-4 h-4 text-mtext"></i></td></tr>`).join('')}
+</tbody></table></div>
+<div class="table-card space-y-2">
+${FINDINGS.map((f,i)=>`<button onclick="openFinding(${i})" class="w-full text-left p-3 rounded-xl bg-surface2 border border-bdr touch-card touch-target ${f[5]==='resolved'?'opacity-60':''}"><div class="flex items-start gap-3"><div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background:${HEX[sevColor[f[1]]]}16;color:${HEX[sevColor[f[1]]]}"><i data-lucide="shield-alert" class="w-4 h-4"></i></div><div class="flex-1 min-w-0"><div class="font-medium text-sm truncate">${f[0]}</div><div class="text-[11px] text-mtext mt-0.5 font-mono">${f[2]}</div></div><div class="flex items-center gap-2 shrink-0">${pill(f[1],sevColor[f[1]])}${badge(f[5],statusColor[f[5]])}</div></div></button>`).join('')}
+</div>
+</div>`,'lg:col-span-2')}
+</div>`};
+
+PAGES.infra=()=>`
+${pageHeader('Infrastructure','Monitor health across all connected cloud services.',btn('Incidents','alert-triangle',false,"toast('Incidents','3 minor incidents simulated: Firebase degraded, External APIs warning.','warn')")+btn('Refresh','refresh-cw',true,"refreshInfra()"))}
+${demoNote()}
+<div class="card-grid grid gap-4">
+${INFRA.map(s=>`<div class="bg-surface border border-bdr rounded-2xl p-4 hover:border-accent/30 transition touch-card"><div class="flex items-start justify-between mb-3"><div class="flex items-center gap-2.5"><div class="w-9 h-9 rounded-lg bg-surface2 border border-bdr flex items-center justify-center"><i data-lucide="${s[7]}" class="w-4 h-4 text-accent"></i></div><div><div class="font-semibold text-sm">${s[0]}</div><div class="text-[11px] text-mtext">${s[1]}</div></div></div><span class="w-2.5 h-2.5 rounded-full mt-1 ${s[3]==='healthy'?'pulse-dot':''}" style="background:${HEX[statusColor[s[3]]]}"></span></div><div class="space-y-1.5 text-xs"><div class="flex justify-between items-center"><span class="text-mtext">Status</span>${badge(s[2],statusColor[s[2]])}</div><div class="flex justify-between"><span class="text-mtext">Health</span><span style="color:${HEX[statusColor[s[3]]]}" class="font-medium capitalize">${s[3]}</span></div><div class="flex justify-between"><span class="text-mtext">Last Check</span><span class="text-stext">${s[4]}</span></div><div class="flex justify-between"><span class="text-mtext">Usage</span><span class="text-stext font-mono text-[11px]">${s[5]}</span></div><div class="flex justify-between pt-1.5 border-t border-bdr/60"><span class="text-mtext">Incidents</span><span class="${s[6]>0?'text-warn':'text-ok'} font-semibold">${s[6]}</span></div></div></div>`).join('')}
+</div>
+<div class="mt-4 p-3 rounded-xl bg-surface2 border border-bdr text-[11px] text-mtext flex items-center gap-2 touch-target"><i data-lucide="shield-off" class="w-4 h-4 shrink-0"></i>No real services are connected. All status indicators reflect simulated demonstration data.</div>`;
+
+PAGES.api=()=>`
+${pageHeader('API & Integrations','Manage API connections and third-party integrations.',btn('Add Integration','plus',true,"addIntegration()"))}
+${demoNote()}
+<div class="card-grid grid gap-4">
+${INTEGRATIONS.map((x,i)=>`<div class="bg-surface border border-bdr rounded-2xl p-4 touch-card"><div class="flex items-center justify-between mb-3"><div class="flex items-center gap-2.5"><div class="w-9 h-9 rounded-lg bg-surface2 border border-bdr flex items-center justify-center"><i data-lucide="${x[1]}" class="w-4 h-4 text-accent"></i></div><div><div class="font-semibold text-sm">${x[0]}</div><div class="text-[11px] text-mtext">${x[2]}</div></div></div>${badge(x[3],statusColor[x[3]])}</div><div class="flex gap-2">${btn(x[3]==='connected'?'Pause':'Connect',x[3]==='connected'?'pause':'play',false,`toggleIntegration(${i})`)}<button onclick="toast('Logs','${x[0]} logs: no errors in last 24h (simulated).','ok')" class="flex-1 text-xs text-mtext hover:text-stext font-medium touch-target">View logs</button></div></div>`).join('')}
+</div>`;
+
+PAGES.email=()=>`
+${pageHeader('Email Intelligence','AI-triaged engineering communications and alerts.',btn('Compose','pen-line',true,"composeEmail()"))}
+${demoNote()}
+<div class="kpi-grid grid gap-3 mb-5">${kpi('Unread',EMAILS.filter(e=>!e[5]).length,'mail','accent','','')}${kpi('Auto-triaged',89,'wand-2','violet','','')}${kpi('Action Required',EMAILS.filter(e=>e[3]==='Critical'||e[3]==='High').length,'alert-circle','warn','','')}${kpi('Archived',340,'archive','mtext','','')}</div>
+${card(`<div class="p-5"><h3 class="font-semibold mb-4">Priority Inbox</h3>
+<div class="overflow-x-auto table-responsive"><table class="w-full text-sm"><thead><tr class="text-left border-b border-bdr text-stext"><th class="pb-3 font-medium">From</th><th class="pb-3 font-medium">Subject</th><th class="pb-3 font-medium">Preview</th><th class="pb-3 font-medium">Priority</th><th class="pb-3 font-medium">Time</th><th class="pb-3"></th></tr></thead><tbody>
+${EMAILS.map((e,i)=>`<tr class="border-b border-bdr/40 hover:bg-surface2/60 transition cursor-pointer touch-card ${e[5]?'opacity-55':''}" onclick="readEmail(${i})"><td class="py-3 pr-4 text-[11px] text-mtext">${e[0]}</td><td class="py-3 pr-4 font-medium text-sm truncate max-w-[200px]">${e[1]}</td><td class="py-3 pr-4 text-[11px] text-mtext truncate max-w-[200px]">${e[2]}</td><td class="py-3 pr-4">${pill(e[3],sevColor[e[3]])}</td><td class="py-3 pr-4 text-[10px] text-mtext">${e[4]}</td><td class="py-3">${!e[5]?'<span class="w-2 h-2 rounded-full bg-accent shrink-0"></span>':''}</td></tr>`).join('')}
+</tbody></table></div>
+<div class="table-card space-y-2">
+${EMAILS.map((e,i)=>`<button onclick="readEmail(${i})" class="w-full text-left p-3 rounded-xl bg-surface2 border border-bdr touch-card touch-target ${e[5]?'opacity-55':''}"><div class="flex items-center gap-3"><div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style="background:${HEX[sevColor[e[3]]]}16;color:${HEX[sevColor[e[3]]]}"><i data-lucide="mail" class="w-4 h-4"></i></div><div class="flex-1 min-w-0"><div class="flex items-center gap-2"><span class="text-[11px] text-mtext">${e[0]}</span><span class="font-medium text-sm truncate">${e[1]}</span>${!e[5]?'<span class="w-2 h-2 rounded-full bg-accent shrink-0"></span>':''}</div><div class="text-[11px] text-mtext truncate">${e[2]}</div></div><div class="flex items-center gap-2 shrink-0">${pill(e[3],sevColor[e[3]])}<span class="text-[10px] text-mtext">${e[4]}</span></div></div></button>`).join('')}
+</div>
+</div>`)}`;
+
+PAGES.projects=()=>`
+${pageHeader('Project Management','Track engineering initiatives and sprint progress.',btn('New Project','plus',true,"addProjectCard()"))}
+${demoNote()}
+<div class="project-board grid gap-4">
+${PROJECT_COLS.map((col,ci)=>`<div class="bg-surface border border-bdr rounded-2xl p-4"><div class="flex items-center justify-between mb-3"><div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full" style="background:${HEX[col.c]}"></span><span class="font-semibold text-sm">${col.t}</span></div><span class="text-[11px] text-mtext bg-surface2 px-2 py-0.5 rounded-md">${col.items.length}</span></div><div class="space-y-2">${col.items.map((it,ii)=>`<div class="p-3 rounded-xl bg-surface2 border border-bdr hover:border-accent/40 transition touch-card"><div class="text-sm font-medium mb-2.5">${it[0]}</div><div class="flex items-center justify-between"><span class="text-[10px] text-mtext font-mono">ENG-${100+ci*17+ii*13}</span><div class="flex items-center gap-2"><img src="https://i.pravatar.cc/40?img=${it[1]}" class="w-5 h-5 rounded-full" alt=""><button title="Move forward" onclick="moveProject(${ci},${ii})" class="w-6 h-6 rounded-md bg-bg border border-bdr flex items-center justify-center hover:border-accent/50 touch-target"><i data-lucide="arrow-right" class="w-3 h-3 text-stext"></i></button></div></div></div>`).join('')||'<p class="text-[11px] text-mtext text-center py-4">No items</p>'}</div></div>`).join('')}
+</div><p class="text-[11px] text-mtext mt-3 flex items-center gap-1.5"><i data-lucide="info" class="w-3.5 h-3.5"></i>Use the arrow on a card to advance it through the board (simulated).</p>`;
+
+PAGES.docs=()=>`
+${pageHeader('Documentation','AI-generated and maintained engineering documentation.',btn('Generate Docs','sparkles',true,"generateDocs()"))}
+${demoNote()}
+<div class="card-grid grid gap-4">
+${DOCS.map((d,i)=>`<div class="bg-surface border border-bdr rounded-2xl p-5 hover:border-accent/40 transition cursor-pointer touch-card touch-target" onclick="openDoc(${i})"><div class="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center mb-3"><i data-lucide="${d[2]}" class="w-5 h-5 text-accent"></i></div><div class="font-semibold mb-1">${d[0]}</div><p class="text-xs text-stext mb-3">${d[1]}</p><div class="text-[11px] text-mtext flex items-center gap-1"><i data-lucide="clock" class="w-3 h-3"></i>${d[3]}</div></div>`).join('')}
+</div>`;
+
+PAGES.analytics=()=>{setTimeout(renderAnalyticsCharts,60);return `
+${pageHeader('Analytics & Reports','Deep insights into engineering operations performance.',btn('Export PDF','download',false,"toast('Export','Analytics report exported (simulated PDF).','ok')")+btn('Build Report','bar-chart-3',true,"buildReport()"))}
+${demoNote()}
+<div class="kpi-grid grid gap-3 mb-5">${kpi('Commits / wk',342,'git-commit','accent','+8%','')}${kpi('PR Merge Time','6.4h','git-merge','violet','-12%','')}${kpi('MTTR','42m','wrench','ok','-18%','')}${kpi('Change Failure','3.2%','activity','warn','-0.4%','')}</div>
+<div class="card-grid grid gap-4">
+${card(`<div class="p-5"><h3 class="font-semibold mb-4">Commit Activity · 30 days</h3><div class="chart-container h-[200px]"><canvas id="aChart1"></canvas></div></div>`)}
+${card(`<div class="p-5"><h3 class="font-semibold mb-4">Deployments by Environment</h3><div class="chart-container h-[200px]"><canvas id="aChart2"></canvas></div></div>`)}
+</div>`};
+
+PAGES.notif=()=>`
+${pageHeader('Notifications & Approvals','Review pending actions requiring human approval.',btn('Approve All','check-check',true,"approveAll()"))}
+${demoNote()}
+<div class="kpi-grid grid gap-3 mb-5">${kpi('Pending',APPROVALS.length,'clock','warn','','')}${kpi('Approved Today',23,'check-circle','ok','','')}${kpi('Rejected',2,'x-circle','crit','','')}${kpi('Unread',7,'bell','accent','','')}</div>
+${card(`<div class="p-5"><h3 class="font-semibold mb-4">Pending Approvals</h3><div class="space-y-2">
+${APPROVALS.length?APPROVALS.map((a,i)=>`<div class="flex flex-wrap items-center gap-3 p-3 rounded-xl bg-surface2 border border-bdr touch-card"><div class="w-9 h-9 rounded-lg bg-violet/10 flex items-center justify-center shrink-0"><i data-lucide="bot" class="w-4 h-4 text-violet"></i></div><div class="flex-1 min-w-[180px]"><div class="font-medium text-sm">${a[0]}</div><div class="text-[11px] text-mtext font-mono">${a[1]}</div></div>${pill(a[2],sevColor[a[2]])}<div class="flex gap-1.5 shrink-0"><button onclick="decideApproval(${i},true)" class="px-3 py-1.5 rounded-lg bg-ok/10 text-ok text-xs font-bold hover:bg-ok/20 touch-target">Approve</button><button onclick="decideApproval(${i},false)" class="px-3 py-1.5 rounded-lg bg-crit/10 text-crit text-xs font-bold hover:bg-crit/20 touch-target">Reject</button></div></div>`).join(''):'<div class="text-center py-10"><i data-lucide="check-circle" class="w-8 h-8 text-ok mx-auto mb-3"></i><p class="text-sm font-medium">All caught up</p><p class="text-xs text-mtext mt-1">No pending approvals.</p></div>'}
+</div></div>`)}`;
+
+PAGES.settings=()=>`
+${pageHeader('Settings','Configure your operations center preferences.','')}
+${demoNote()}
+<div class="grid card-grid gap-4">
+<div class="space-y-1">${['Profile','Workspace','AI Agents','Notifications','Security','Integrations','Billing'].map((t,i)=>`<button onclick="switchSettings(this,'${t}')" class="settings-tab w-full text-left px-3 py-2.5 rounded-lg text-sm ${i===0?'bg-accent/15 text-accent font-semibold':'text-stext hover:bg-surface2'} touch-target">${t}</button>`).join('')}
+<div class="mt-4 p-3 rounded-xl bg-surface2 border border-bdr text-[11px] text-mtext leading-relaxed">Phase 1 frontend only. Settings are stored locally in this demo session and never sent to a server.</div></div>
+${card(`<div class="p-5 lg:col-span-2"><h3 id="settingsTitle" class="font-semibold mb-4">Profile Settings</h3><div class="space-y-4">
+<div class="flex items-center gap-4"><img src="https://i.pravatar.cc/80?img=12" class="w-16 h-16 rounded-full ring-2 ring-bdr" alt=""><div>${btn('Change Avatar','upload',false,"toast('Avatar','Avatar picker is simulated in Phase 1.','warn')")}<p class="text-[11px] text-mtext mt-1.5">PNG or JPG, up to 2MB</p></div></div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><div><label class="text-xs text-stext mb-1.5 block">Full Name</label><input id="setName" value="Alex Mercer" class="w-full bg-surface2 border border-bdr rounded-lg px-3 py-2.5 text-sm outline-none focus:border-accent/60 touch-target"></div><div><label class="text-xs text-stext mb-1.5 block">Role</label><input value="Principal Engineer" class="w-full bg-surface2 border border-bdr rounded-lg px-3 py-2.5 text-sm outline-none focus:border-accent/60 touch-target"></div></div>
+<div><label class="text-xs text-stext mb-1.5 block">Email</label><input value="alex@paeoc.dev" class="w-full bg-surface2 border border-bdr rounded-lg px-3 py-2.5 text-sm outline-none focus:border-accent/60 touch-target"></div>
+${[['Two-Factor Authentication','Add an extra layer of security',true],['Autonomous Agent Actions','Require approval for critical actions',true],['Email Intelligence Triage','Auto-label and summarise incoming mail',false]].map(([t,d,on])=>`<div class="flex items-center justify-between p-3 rounded-xl bg-surface2 border border-bdr touch-card"><div><div class="text-sm font-medium">${t}</div><div class="text-[11px] text-mtext mt-0.5">${d}</div></div><button data-on="${on}" onclick="toggleSwitch(this)" class="switch w-11 h-6 rounded-full relative shrink-0 touch-target ${on?'bg-ok':'bg-bdr'}"><span class="switch-knob absolute top-0.5 ${on?'right-0.5':'left-0.5'} w-5 h-5 rounded-full bg-white shadow"></span></button></div>`).join('')}
+<div class="pt-2">${btn('Save Changes','check',true,"saveSettings()")}</div>
+</div></div>`)}
+</div>`;
+
+// ---------- ACTIONS ----------
+let current='command', missionFilter='All', charts=[];
+function updateSync(){const el=document.getElementById('syncTime');if(el){const d=new Date();el.textContent=d.toISOString().slice(11,19)+' UTC'}}
+setInterval(updateSync,1000);
+function runRepoScan(){toast('Repository scan started','Repository Auditor is scanning 48 repos (simulated).','violet');navigate('ai');setTimeout(()=>toast('Scan complete','14 issues found — 9 auto-fixable (simulated).','ok'),1800)}
+function queueMission(){const t=document.getElementById('missionTitle');const title=(t&&t.value.trim())||'Untitled operational mission';const agent=document.getElementById('missionAgent')?.value||'Chief Orchestrator';const pri=document.getElementById('missionPriority')?.value||'High';const repo=document.getElementById('missionRepo')?.value||'web-platform';MISSIONS.unshift([title,agent,repo,pri,'queued','—','—','Awaiting orchestrator approval']);missionFilter='All';toast('Mission queued',`"${title}" assigned to ${agent} (simulated).`,'ok');navigate('ai');updateBottomNavBadges()}
+function setMissionFilter(f){missionFilter=f;navigate('ai')}
+function filterRepos(q){const s=q.toLowerCase();const idxs=REPOS.map((r,i)=>i).filter(i=>REPOS[i].join(' ').toLowerCase().includes(s));const g=document.getElementById('repoGrid');if(g)g.innerHTML=repoCards(idxs);const c=document.getElementById('repoCount');if(c)c.textContent=idxs.length+' repositories';lucide.createIcons()}
+function filterReposByChip(t){toast('Filter',t+' applied (simulated). Use search to filter by language or health.','ok')}
+function filterPRs(k){const map={open:p=>['open','passing'].includes(p[7])||p[9]==='approved',draft:p=>p[6]==='draft',pending:p=>p[9]==='pending'||p[9]==='review',changes:p=>p[9]==='changes'||p[7]==='failing',approved:p=>p[9]==='approved',conflict:p=>p[8]==='conflict'};const fn=map[k]||(()=>true);const idxs=PRS.map((p,i)=>i).filter(i=>fn(PRS[i]));const el=document.getElementById('prList');if(el)el.innerHTML=prRows(idxs);const cards=document.getElementById('prListCards');if(cards)cards.innerHTML=prRows(idxs).replace(/onclick="openPR\((\d+)\)"/g,'onclick="openPR($1)"').replace('space-y-2','space-y-2 table-card');const lb=document.getElementById('prFilterLabel');if(lb)lb.textContent='Filtered: '+k+' · '+idxs.length+' shown';lucide.createIcons()}
+function runWorkflow(){const n=20482+WORKFLOWS.length;WORKFLOWS.unshift(['CI — Build & Test','#'+n,'main','e7b3a19','manual','0s','running','—','—']);toast('Workflow started','CI — Build & Test #'+n+' is running (simulated).','violet');if(current==='cicd')navigate('cicd');const idx=0;setTimeout(()=>{WORKFLOWS[idx][6]='success';WORKFLOWS[idx][5]='3m 48s';if(current==='cicd')navigate('cicd')},4000)}
+function newDeploy(){DEPLOYS.unshift(['web-platform','Preview','feat/gql-v2','e7b3a19','0s','preview-new.paeoc.dev','building','—']);toast('Deployment started','Preview build queued (simulated).','violet');if(current==='deploy')navigate('deploy');setTimeout(()=>{DEPLOYS[0][6]='ready';DEPLOYS[0][7]='healthy';DEPLOYS[0][4]='2m 41s';if(current==='deploy')navigate('deploy');toast('Deployment ready','preview-new.paeoc.dev is live (simulated).','ok')},4000)}
+function saveAutomation(){const name=document.getElementById('autoName')?.value.trim()||'Untitled automation';const tr=document.getElementById('autoTrigger')?.value||'PR opened';const ac=document.getElementById('autoAction')?.value||'Run AI agent';AUTOMATIONS.unshift([name,tr,ac,'active',0]);toast('Automation active',`"${name}" — ${tr} → ${ac} (simulated).`,'ok');navigate('auto')}
+function toggleAutomation(i){AUTOMATIONS[i][3]=AUTOMATIONS[i][3]==='active'?'paused':'active';toast('Automation '+(AUTOMATIONS[i][3]==='active'?'activated':'paused'),AUTOMATIONS[i][0]+' updated (simulated).','ok');navigate('auto')}
+let agentCycle=0;const extraAgents=[['Release Agent','Coordinates releases & changelogs','Release','idle','—','GPT-4o-mini','1m ago',91.5],['Performance Agent','Profiles bottlenecks & optimises hot paths','Performance','active','Profiling payments-api','Claude 3.5','just now',93.8],['Compatibility Agent','Checks API & schema compatibility','Quality','idle','—','GPT-4o','30m ago',92.1]];
+function deployAgent(){const a=extraAgents[agentCycle%extraAgents.length];agentCycle++;if(AGENTS.find(x=>x[0]===a[0])){toast('Agent exists',a[0]+' is already in the workforce.','warn');navigate('agents');return}AGENTS.unshift([...a]);toast('Agent deployed',a[0]+' added to workforce (simulated).','ok');navigate('agents')}
+function runAudit(){toast('Security audit started','Security Auditor scanning dependencies (simulated)…','violet');setTimeout(()=>{toast('Audit complete','3 critical, 2 high findings confirmed. Review below.','crit');navigate('security')},1600)}
+function refreshInfra(){INFRA.forEach(s=>s[4]='just now');toast('Infrastructure refreshed','All service checks updated (simulated).','ok');navigate('infra')}
+function toggleIntegration(i){INTEGRATIONS[i][3]=INTEGRATIONS[i][3]==='connected'?'paused':'connected';toast(INTEGRATIONS[i][0],INTEGRATIONS[i][3]==='connected'?'Integration connected (simulated).':'Integration paused (simulated).','ok');navigate('api')}
+function addIntegration(){INTEGRATIONS.unshift(['Sentry','alert-triangle','Error tracking','connected']);toast('Integration added','Sentry connected (simulated).','ok');if(current==='api')navigate('api')}
+function readEmail(i){if(!EMAILS[i][5]){EMAILS[i][5]=true;toast('Marked read',EMAILS[i][1],'ok');navigate('email')}else toast('Email',EMAILS[i][1]+' — '+EMAILS[i][2],'violet')}
+function composeEmail(){showDrawer(drawerHead('Compose Email','Simulated — nothing will be sent')+`<div class="p-5 space-y-4"><div><label class="text-xs text-stext mb-1.5 block">To</label><input class="w-full bg-surface2 border border-bdr rounded-lg px-3 py-2.5 text-sm outline-none touch-target" placeholder="teammate@paeoc.dev"></div><div><label class="text-xs text-stext mb-1.5 block">Subject</label><input class="w-full bg-surface2 border border-bdr rounded-lg px-3 py-2.5 text-sm outline-none touch-target" placeholder="Subject"></div><div><label class="text-xs text-stext mb-1.5 block">Message</label><textarea rows="6" class="w-full bg-surface2 border border-bdr rounded-lg px-3 py-2.5 text-sm outline-none resize-none touch-target" placeholder="Write a message…"></textarea></div><div class="flex gap-2">${btn('Send (Simulated)','send',true,"closeDrawer();toast('Message sent','Your email was queued (simulated — not delivered).','ok')")}${btn('Cancel','x',false,"closeDrawer()")}</div></div>`)}
+function moveProject(ci,ii){const item=PROJECT_COLS[ci].items.splice(ii,1)[0];const next=(ci+1)%PROJECT_COLS.length;PROJECT_COLS[next].items.push(item);toast('Moved',`"${item[0]}" → ${PROJECT_COLS[next].t} (simulated).`,'ok');navigate('projects')}
+function addProjectCard(){PROJECT_COLS[0].items.push(['New initiative — define scope',12]);toast('Card created','Added to Backlog (simulated).','ok');navigate('projects')}
+function generateDocs(){DOCS.unshift(['API Changelog — Auto','Generated from merged PRs','sparkles','Just now']);toast('Documentation generated','API Changelog created by Documentation Agent (simulated).','ok');if(current==='docs')navigate('docs')}
+function buildReport(){AGENTS[11][4]='Building custom report';toast('Report building','Reporting Agent is compiling your report (simulated).','violet');setTimeout(()=>toast('Report ready','Weekly operations report is ready in Analytics (simulated).','ok'),1800)}
+function decideApproval(i,ok){const a=APPROVALS[i];APPROVALS.splice(i,1);toast(ok?'Approved':'Rejected',a[0]+' (simulated).',ok?'ok':'crit');navigate('notif');updateBottomNavBadges()}
+function approveAll(){if(!APPROVALS.length){toast('Nothing pending','All approvals are clear.','ok');return}APPROVALS=[];toast('All approved','Every pending approval was approved (simulated).','ok');navigate('notif');updateBottomNavBadges()}
+function switchSettings(el,t){document.querySelectorAll('.settings-tab').forEach(b=>{b.className='settings-tab w-full text-left px-3 py-2.5 rounded-lg text-sm text-stext hover:bg-surface2 touch-target'});el.className='settings-tab w-full text-left px-3 py-2.5 rounded-lg text-sm bg-accent/15 text-accent font-semibold touch-target';const h=document.getElementById('settingsTitle');if(h)h.textContent=t+' Settings'}
+function toggleSwitch(el){const on=el.dataset.on==='true';el.dataset.on=String(!on);el.className=`switch w-11 h-6 rounded-full relative shrink-0 touch-target ${!on?'bg-ok':'bg-bdr'}`;const knob=el.querySelector('.switch-knob');knob.className=`switch-knob absolute top-0.5 ${!on?'right-0.5':'left-0.5'} w-5 h-5 rounded-full bg-white shadow`;toast('Preference updated',!on?'Enabled (simulated).':'Disabled (simulated).','ok')}
+function saveSettings(){const n=document.getElementById('setName')?.value||'Alex Mercer';toast('Settings saved',`Profile for ${n} saved locally (simulated).`,'ok')}
+function clearBell(){document.getElementById('bellDrop').classList.add('hidden');const b=document.getElementById('bellBadge');if(b)b.style.display='none';toast('Notifications cleared','All notifications marked read (simulated).','ok')}
+function toggleBell(){const d=document.getElementById('bellDrop');d.classList.toggle('hidden');document.getElementById('bellBtn').setAttribute('aria-expanded',!d.classList.contains('hidden'))}
+function closeBell(){document.getElementById('bellDrop').classList.add('hidden');document.getElementById('bellBtn').setAttribute('aria-expanded','false')}
+function openQuick(){const m=document.getElementById('quickModal');m.classList.remove('hidden');m.classList.add('flex');lucide.createIcons()}
+function closeQuick(){const m=document.getElementById('quickModal');m.classList.add('hidden');m.classList.remove('flex')}
+
+// ---------- DRAWERS ----------
+function showDrawer(html){document.getElementById('drawer').innerHTML=html;document.getElementById('drawer').classList.remove('translate-x-full');document.getElementById('drawerOverlay').classList.remove('hidden');document.getElementById('drawerOverlay').classList.add('visible');lucide.createIcons();document.body.style.overflow='hidden'}
+function closeDrawer(){document.getElementById('drawer').classList.add('translate-x-full');document.getElementById('drawerOverlay').classList.add('hidden');document.getElementById('drawerOverlay').classList.remove('visible');document.body.style.overflow='';closeMobileSidebar()}
+function drawerHead(title,sub){return `<div class="sticky top-0 glass border-b border-bdr px-5 py-4 flex items-start justify-between z-10 gap-3"><div class="min-w-0"><h3 id="drawerTitle" class="font-semibold leading-tight">${title}</h3><p class="text-xs text-mtext mt-0.5">${sub}</p></div><button onclick="closeDrawer()" class="p-2 rounded-lg hover:bg-surface2 shrink-0 touch-target" aria-label="Close drawer"><i data-lucide="x" class="w-5 h-5 text-stext"></i></button></div>`}
+function stepsHTML(steps){return steps.map(([s,st])=>`<div class="flex items-center gap-2 text-sm"><i data-lucide="${st==='done'?'check-circle':st==='failed'?'x-circle':st==='active'?'loader':'circle'}" class="w-4 h-4 shrink-0 ${st==='done'?'text-ok':st==='failed'?'text-crit':st==='active'?'text-violet spin':''}"></i><span class="${st==='pending'||st==='skip'?'text-mtext':''} ${st==='skip'?'line-through':''}">${s}</span></div>`).join('')}
+
+function openMission(i){const m=MISSIONS[i];showDrawer(drawerHead(m[0],`${m[1]} · ${m[2]}`)+`<div class="p-5 space-y-5">
+<div class="flex gap-2 flex-wrap items-center">${badge(m[4],statusColor[m[4]])}${pill(m[3],sevColor[m[3]]||'stext')}<span class="text-xs text-mtext ml-auto">Duration ${m[6]}</span></div>
+<div><h4 class="text-sm font-semibold mb-2">Result Summary</h4><p class="text-sm text-stext bg-surface2 border border-bdr rounded-xl p-3">${m[7]}</p></div>
+<div><h4 class="text-sm font-semibold mb-2.5">Execution Steps</h4><div class="space-y-2">${stepsHTML([['Initialize mission context','done'],['Clone & analyze repository','done'],['Run analysis engine',m[4]==='running'?'active':m[4]==='failed'?'failed':'done'],['Compile findings',m[4]==='completed'?'done':'pending'],['Generate proposed actions',m[4]==='completed'?'done':'pending']])}</div></div>
+<div><h4 class="text-sm font-semibold mb-2">Execution Logs</h4><div class="bg-bg border border-bdr rounded-xl p-3 font-mono text-[11px] text-stext space-y-1.5 max-h-48 overflow-y-auto"><div><span class="text-mtext">09:42:01</span> <span class="text-violet">[INFO]</span> Mission started</div><div><span class="text-mtext">09:42:03</span> <span class="text-violet">[INFO]</span> Agent ${m[1]} assigned</div><div><span class="text-mtext">09:42:08</span> <span class="text-ok">[OK]</span> Repository ${m[2]} cloned</div><div><span class="text-mtext">09:43:21</span> <span class="text-warn">[WARN]</span> 3 potential issues detected</div><div><span class="text-mtext">09:44:55</span> <span class="text-violet">[INFO]</span> Generating remediation proposals</div></div></div>
+<div><h4 class="text-sm font-semibold mb-2">Proposed Actions <span class="text-[10px] text-mtext font-normal">(simulated)</span></h4><div class="p-3 rounded-xl bg-accent/5 border border-accent/20 text-sm flex items-start gap-2"><i data-lucide="lightbulb" class="w-4 h-4 text-accent mt-0.5 shrink-0"></i><div>Apply fixes and add validation. Requires human approval before execution.</div></div></div>
+<div class="flex gap-2">${btn('Approve','check',true,`decideMission(${i},true)`)}${btn('Reject','x',false,`decideMission(${i},false)`)}${btn('Re-run','rotate-ccw',false,`decideMission(${i},'rerun')`)}</div></div>`)}
+function decideMission(i,act){if(act===true){MISSIONS[i][4]='completed';MISSIONS[i][7]='Approved by human — changes proposed for review.';toast('Mission approved','Proposed actions approved (simulated).','ok')}else if(act==='rerun'){MISSIONS[i][4]='running';toast('Mission re-running','Agent restarted (simulated).','violet')}else{MISSIONS[i][4]='failed';toast('Mission rejected','Mission rejected (simulated).','crit')}closeDrawer();if(current==='ai')navigate('ai');updateBottomNavBadges()}
+
+function openRepo(i){const r=REPOS[i];showDrawer(drawerHead(r[0],`${r[1]} · ${r[2]} · ${r[3]}`)+`<div class="p-5 space-y-5">
+<div class="flex gap-2 items-center">${badge(r[7],statusColor[r[7]])}<span class="text-xs text-mtext ml-auto">Last activity ${r[6]}</span></div>
+<div class="flex gap-1.5 text-xs border-b border-bdr pb-3 flex-wrap">${['Overview','Branches','Commits','Issues','PRs','Security'].map((t,k)=>`<button onclick="toast('Tab','${t} view (simulated).','ok')" class="px-2.5 py-1.5 rounded-md ${k===0?'bg-accent/15 text-accent font-semibold':'text-mtext hover:bg-surface2'} touch-target">${t}</button>`).join('')}</div>
+<div class="grid grid-cols-2 gap-3"><div class="p-3 rounded-xl bg-surface2 border border-bdr"><div class="text-xl font-extrabold">${r[4]}</div><div class="text-[11px] text-stext">Open Issues</div></div><div class="p-3 rounded-xl bg-surface2 border border-bdr"><div class="text-xl font-extrabold">${r[5]}</div><div class="text-[11px] text-stext">Open PRs</div></div><div class="p-3 rounded-xl bg-surface2 border border-bdr"><div class="text-xl font-extrabold text-ok">94%</div><div class="text-[11px] text-stext">Health Score</div></div><div class="p-3 rounded-xl bg-surface2 border border-bdr"><div class="text-xl font-extrabold">1.2k</div><div class="text-[11px] text-stext">Commits</div></div></div>
+<div><h4 class="text-sm font-semibold mb-2">Recent Commits</h4><div class="space-y-2">${['feat: add idempotency keys','fix: handle null session','chore: bump dependencies','refactor: extract helpers'].map((c,k)=>`<div class="flex items-center gap-2 text-sm"><i data-lucide="git-commit" class="w-4 h-4 text-accent shrink-0"></i><span class="flex-1 truncate">${c}</span><span class="font-mono text-[11px] text-mtext">a${k}f9c2</span></div>`).join('')}</div></div>
+<div><h4 class="text-sm font-semibold mb-2">Dependencies</h4><div class="text-sm text-stext bg-surface2 border border-bdr rounded-xl p-3">142 dependencies · <span class="text-warn font-medium">3 outdated</span> · <span class="text-crit font-medium">1 vulnerable</span></div></div>
+${btn('Scan Repository','radar',true,"closeDrawer();runRepoScan()")}
+</div>`)}
+
+function openPR(i){const p=PRS[i];showDrawer(drawerHead(`#${p[0]} ${p[1]}`,`${p[2]} · @${p[3]}`)+`<div class="p-5 space-y-5">
+<div class="flex items-center gap-2 flex-wrap">${badge(p[7],statusColor[p[7]])}${badge(p[8],statusColor[p[8]])}${pill(p[9],statusColor[p[9]]||'stext')}<span class="font-mono text-xs text-mtext">${p[4]} → ${p[5]}</span></div>
+<div class="grid grid-cols-3 gap-3 text-center"><div class="p-3 rounded-xl bg-surface2 border border-bdr"><div class="text-lg font-extrabold">14</div><div class="text-[10px] text-mtext">Files</div></div><div class="p-3 rounded-xl bg-surface2 border border-bdr"><div class="text-lg font-extrabold text-ok">+412</div><div class="text-[10px] text-mtext">Added</div></div><div class="p-3 rounded-xl bg-surface2 border border-bdr"><div class="text-lg font-extrabold text-crit">-87</div><div class="text-[10px] text-mtext">Removed</div></div></div>
+<div><h4 class="text-sm font-semibold mb-3 flex items-center gap-2"><i data-lucide="brain-circuit" class="w-4 h-4 text-violet"></i>AI Review Panel</h4><div class="space-y-2.5">${[['Correctness',92,'ok'],['Security',68,'warn'],['Performance',88,'ok'],['Maintainability',95,'ok'],['Compatibility',90,'ok'],['Test Coverage',74,'warn']].map(([l,v,c])=>`<div class="flex items-center gap-3"><span class="text-xs w-28 text-stext">${l}</span><div class="flex-1 h-1.5 rounded-full bg-surface2 overflow-hidden"><div class="h-full" style="width:${v}%;background:${HEX[c]}"></div></div><span class="text-xs font-bold w-8 text-right" style="color:${HEX[c]}">${v}</span></div>`).join('')}</div></div>
+<div><h4 class="text-sm font-semibold mb-2">Review Findings</h4><div class="space-y-2"><div class="p-3 rounded-xl bg-warn/5 border border-warn/20 text-xs flex items-start gap-2"><i data-lucide="alert-triangle" class="w-4 h-4 text-warn mt-0.5 shrink-0"></i><div><div class="font-semibold">Missing input validation on line 142</div><div class="text-mtext mt-0.5">Suggested fix: validate payload before processing (proposal only)</div></div></div><div class="p-3 rounded-xl bg-crit/5 border border-crit/20 text-xs flex items-start gap-2"><i data-lucide="shield-alert" class="w-4 h-4 text-crit mt-0.5 shrink-0"></i><div><div class="font-semibold">Potential race condition in handler</div><div class="text-mtext mt-0.5">Consider adding a lock around shared state (proposal only)</div></div></div></div></div>
+<div class="flex gap-2">${btn('Approve Review','check',true,"closeDrawer();toast('Review approved','PR #${p[0]} approved (simulated — not merged).','ok')")}${btn('Request Changes','message-square',false,"closeDrawer();toast('Changes requested','Feedback sent to @${p[3]} (simulated).','warn')")}</div>
+<div class="p-3 rounded-xl bg-surface2 border border-bdr text-[11px] text-mtext flex items-center gap-2"><i data-lucide="info" class="w-4 h-4 shrink-0"></i>Merge actions are disabled in demonstration mode.</div></div>`)}
+
+function openWorkflow(i){const w=WORKFLOWS[i];showDrawer(drawerHead(`${w[0]} ${w[1]}`,`${w[2]} · ${w[3]}`)+`<div class="p-5 space-y-5">
+<div class="flex gap-2 items-center">${badge(w[6],statusColor[w[6]])}<span class="text-xs text-mtext ml-auto">Duration ${w[5]}</span></div>
+${w[6]==='failed'?`<div class="p-3 rounded-xl bg-crit/5 border border-crit/20"><div class="text-xs font-bold text-crit mb-1">Failed Step: ${w[7]}</div><div class="text-[11px] text-stext font-mono">${w[8]}</div></div>`:''}
+<div><h4 class="text-sm font-semibold mb-2.5">Execution Timeline</h4><div class="space-y-2">${stepsHTML([['Checkout','done'],['Install Dependencies','done'],['Lint','done'],['Build','done'],['Unit Tests',w[6]==='failed'?'failed':'done'],['Deploy',w[6]==='running'?'active':w[6]==='failed'?'skip':'done']])}</div></div>
+<div><h4 class="text-sm font-semibold mb-2">Log Output</h4><div class="bg-bg border border-bdr rounded-xl p-3 font-mono text-[11px] text-stext space-y-1 max-h-56 overflow-y-auto"><div class="text-ok">✓ Checkout complete</div><div class="text-ok">✓ Dependencies installed (142 packages)</div><div class="text-ok">✓ Lint passed</div><div class="text-ok">✓ Build succeeded</div>${w[6]==='failed'?'<div class="text-crit">✗ Test failed: auth.spec.ts:142</div><div class="text-crit">  Expected: 200, Received: 401</div><div class="text-crit">Process exited with code 1</div>':w[6]==='running'?'<div class="text-violet">… Deploying to production</div>':'<div class="text-ok">✓ All tests passed</div>'}</div></div>
+${btn('Re-run Workflow','rotate-ccw',true,"closeDrawer();runWorkflow()")}
+</div>`)}
+
+function openDeploy(i){const d=DEPLOYS[i];showDrawer(drawerHead(d[0],`${d[1]} · ${d[5]}`)+`<div class="p-5 space-y-5">
+<div class="flex gap-2 items-center flex-wrap">${badge(d[6],statusColor[d[6]])}${d[7]!=='—'?badge(d[7],statusColor[d[7]]):''}<span class="text-xs text-mtext ml-auto">Build ${d[4]}</span></div>
+<div class="grid grid-cols-2 gap-3 text-sm"><div class="p-3 rounded-xl bg-surface2 border border-bdr"><div class="text-[11px] text-mtext mb-0.5">Branch</div><div class="font-mono text-[13px]">${d[2]}</div></div><div class="p-3 rounded-xl bg-surface2 border border-bdr"><div class="text-[11px] text-mtext mb-0.5">Commit</div><div class="font-mono text-[13px]">${d[3]}</div></div><div class="p-3 rounded-xl bg-surface2 border border-bdr col-span-2"><div class="text-[11px] text-mtext mb-0.5">Domain</div><div class="font-mono text-accent text-[13px]">${d[5]}</div></div></div>
+<div><h4 class="text-sm font-semibold mb-2.5">Deployment Events</h4><div class="space-y-2">${stepsHTML([['Build queued','done'],['Dependencies installed','done'],['Build completed','done'],['Uploading assets','done'],['Deployment '+d[6],d[6]==='ready'?'done':d[6]==='error'?'failed':'active']])}</div></div>
+<div><h4 class="text-sm font-semibold mb-2">Build Output</h4><div class="bg-bg border border-bdr rounded-xl p-3 font-mono text-[11px] text-stext space-y-1 max-h-40 overflow-y-auto"><div>Building...</div><div class="text-ok">✓ Compiled successfully</div><div>Generating static pages (24/24)</div><div class="text-ok">✓ Build optimized</div>${d[6]==='error'?'<div class="text-crit">✗ Health check failed</div>':'<div class="text-ok">✓ Deployment live</div>'}</div></div>
+<div><h4 class="text-sm font-semibold mb-2">Health Checks</h4><div class="grid grid-cols-3 gap-2 text-center">${[['Uptime','99.9%','ok'],['Latency','42ms','ok'],['Errors',d[7]==='degraded'?'2.1%':'0.0%',d[7]==='degraded'?'warn':'ok']].map(([l,v,c])=>`<div class="p-2.5 rounded-xl bg-surface2 border border-bdr"><div class="text-sm font-extrabold" style="color:${HEX[c]}">${v}</div><div class="text-[10px] text-mtext">${l}</div></div>`).join('')}</div></div>
+${d[1]==='Production'?btn('Rollback (Simulated)','rotate-ccw',false,"toast('Rollback queued','Rollback to previous release queued (simulated).','warn');closeDrawer()"):''}
+</div>`)}
+
+function openAgent(i){const a=AGENTS[i];showDrawer(drawerHead(a[0],a[2]+' Agent')+`<div class="p-5 space-y-5">
+<div class="flex items-center gap-3"><div class="w-12 h-12 rounded-2xl bg-violet/10 flex items-center justify-center shrink-0"><i data-lucide="bot" class="w-6 h-6 text-violet"></i></div><div class="flex-1">${badge(a[3],statusColor[a[3]])}<div class="text-[11px] text-mtext mt-1.5">Model: ${a[5]} · Last active ${a[6]}</div></div></div>
+<p class="text-sm text-stext leading-relaxed">${a[1]}</p>
+<div><h4 class="text-sm font-semibold mb-2">Current Mission</h4><div class="p-3 rounded-xl bg-surface2 border border-bdr text-sm flex items-center gap-2"><i data-lucide="target" class="w-4 h-4 text-accent shrink-0"></i>${a[4]}</div></div>
+<div><h4 class="text-sm font-semibold mb-2">Performance Metrics</h4><div class="grid grid-cols-2 gap-3"><div class="p-3 rounded-xl bg-surface2 border border-bdr"><div class="text-xl font-extrabold text-ok">${a[7]}%</div><div class="text-[11px] text-stext">Success Rate</div></div><div class="p-3 rounded-xl bg-surface2 border border-bdr"><div class="text-xl font-extrabold">${18+i*3}</div><div class="text-[11px] text-stext">Missions</div></div><div class="p-3 rounded-xl bg-surface2 border border-bdr"><div class="text-xl font-extrabold">2.4m</div><div class="text-[11px] text-stext">Avg Runtime</div></div><div class="p-3 rounded-xl bg-surface2 border border-bdr"><div class="text-xl font-extrabold text-violet">${240+i*17}k</div><div class="text-[11px] text-stext">Tokens/day</div></div></div></div>
+<div><h4 class="text-sm font-semibold mb-2">Capabilities</h4><div class="flex flex-wrap gap-2">${['Code analysis','Autonomous execution','Multi-repo context','Tool use','Self-correction'].map(c=>`<span class="px-2.5 py-1 rounded-md bg-surface2 border border-bdr text-[11px] text-stext touch-target">${c}</span>`).join('')}</div></div>
+<div><h4 class="text-sm font-semibold mb-2">Mission History</h4><div class="space-y-2 text-sm">${['Completed security sweep','Reviewed 12 pull requests','Updated documentation'].map(h=>`<div class="flex items-center gap-2 text-stext"><i data-lucide="check-circle" class="w-4 h-4 text-ok shrink-0"></i>${h}</div>`).join('')}</div></div>
+<div><h4 class="text-sm font-semibold mb-2">Permissions</h4><div class="space-y-1.5 text-sm">${[['Read repositories',true],['Create pull requests',true],['Execute without approval',false],['Access secrets',false]].map(([p,on])=>`<div class="flex items-center justify-between"><span class="text-stext">${p}</span><i data-lucide="${on?'check':'x'}" class="w-4 h-4 ${on?'text-ok':'text-crit'}"></i></div>`).join('')}</div></div>
+${btn(a[3]==='active'?'Pause Agent':'Resume Agent',a[3]==='active'?'pause':'play',true,`toggleAgent(${i})`)}
+</div>`)}
+function toggleAgent(i){AGENTS[i][3]=AGENTS[i][3]==='active'?'idle':'active';AGENTS[i][4]=AGENTS[i][3]==='idle'?'—':AGENTS[i][4]==='—'?'Awaiting mission':AGENTS[i][4];closeDrawer();toast('Agent '+(AGENTS[i][3]==='active'?'resumed':'paused'),AGENTS[i][0]+' updated (simulated).','ok');if(current==='agents')navigate('agents')}
+
+function openFinding(i){const f=FINDINGS[i];showDrawer(drawerHead(f[0],f[2])+`<div class="p-5 space-y-5">
+<div class="flex gap-2">${pill(f[1],sevColor[f[1]])}${badge(f[5],statusColor[f[5]])}</div>
+<div><h4 class="text-sm font-semibold mb-2">Description</h4><p class="text-sm text-stext bg-surface2 border border-bdr rounded-xl p-3 leading-relaxed">${f[3]}</p></div>
+<div><h4 class="text-sm font-semibold mb-2">Affected Repository</h4><div class="font-mono text-sm text-accent">${f[2]}</div></div>
+<div><h4 class="text-sm font-semibold mb-2 flex items-center gap-2"><i data-lucide="wrench" class="w-4 h-4 text-ok"></i>Suggested Remediation</h4><p class="text-sm text-stext bg-ok/5 border border-ok/20 rounded-xl p-3 leading-relaxed">${f[4]}</p></div>
+<div class="p-3 rounded-xl bg-surface2 border border-bdr text-[11px] text-mtext flex items-center gap-2"><i data-lucide="eye-off" class="w-4 h-4 shrink-0"></i>Actual secrets and sensitive values are never displayed.</div>
+<div class="flex gap-2 flex-wrap">${btn('Mark Resolved','check',true,`resolveFinding(${i})`)}${btn('Assign Agent','bot',false,`assignFinding(${i})`)}</div></div>`)}
+function resolveFinding(i){FINDINGS[i][5]='resolved';closeDrawer();toast('Finding resolved',FINDINGS[i][0]+' marked resolved (simulated).','ok');if(current==='security')navigate('security')}
+function assignFinding(i){FINDINGS[i][5]='triaged';closeDrawer();toast('Agent assigned','Security Auditor assigned (simulated).','violet');if(current==='security')navigate('security')}
+
+function openDoc(i){const d=DOCS[i];showDrawer(drawerHead(d[0],d[3])+`<div class="p-5 space-y-4"><div class="flex items-center gap-3"><div class="w-11 h-11 rounded-xl bg-accent/10 flex items-center justify-center"><i data-lucide="${d[2]}" class="w-5 h-5 text-accent"></i></div><p class="text-sm text-stext">${d[1]}</p></div><div class="bg-surface2 border border-bdr rounded-xl p-4 text-sm text-stext leading-relaxed space-y-3"><p><span class="text-ptext font-semibold">Overview.</span> This document is maintained by the Documentation Agent and kept in sync with the codebase in this simulated workspace.</p><p>Sections cover purpose, ownership, key flows, operational notes, and change history. Regenerate anytime from the Documentation page to refresh content.</p></div>${btn('Regenerate with AI','sparkles',true,"closeDrawer();generateDocs()")}</div>`)}
+
+// ---------- CHARTS ----------
+function destroyCharts(){charts.forEach(c=>{try{c.destroy()}catch(e){}});charts=[]}
+const gridColor='#23262F',tickColor='#71717A';
+const baseOpts={responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#A1A1AA',boxWidth:12,font:{size:11}}}},scales:{x:{grid:{color:gridColor},ticks:{color:tickColor,font:{size:10}}},y:{grid:{color:gridColor},ticks:{color:tickColor,font:{size:10}}}}};
+function renderCharts(){const p=document.getElementById('perfChart');if(p)charts.push(new Chart(p,{type:'line',data:{labels:['M','T','W','T','F','S','S','M','T','W','T','F','S','S'],datasets:[{label:'Success Rate %',data:[94,96,93,97,95,98,96,97,94,96,98,95,97,96],borderColor:'#22C55E',backgroundColor:'rgba(34,197,94,0.08)',fill:true,tension:.4,pointRadius:0,borderWidth:2},{label:'Deploy Frequency',data:[3,5,4,6,5,2,3,7,4,6,5,8,4,5],borderColor:'#FF6A00',backgroundColor:'rgba(255,106,0,0.08)',fill:true,tension:.4,pointRadius:0,borderWidth:2}]},options:baseOpts}));const iss=document.getElementById('issueChart');if(iss)charts.push(new Chart(iss,{type:'bar',data:{labels:['W1','W2','W3','W4','W5','W6'],datasets:[{label:'Open Issues',data:[42,38,45,31,28,24],backgroundColor:'#A78BFA',borderRadius:5}]},options:{...baseOpts,plugins:{legend:{display:false}}}}))}
+function renderAiChart(){const el=document.getElementById('aiChart');if(el)charts.push(new Chart(el,{type:'line',data:{labels:Array.from({length:20},(_,i)=>i),datasets:[{label:'Tokens (k)',data:Array.from({length:20},()=>Math.floor(Math.random()*80+20)),borderColor:'#A78BFA',backgroundColor:'rgba(167,139,250,0.10)',fill:true,tension:.4,pointRadius:0,borderWidth:2},{label:'Active Agents',data:Array.from({length:20},()=>Math.floor(Math.random()*4+6)),borderColor:'#FF6A00',tension:.4,pointRadius:0,borderWidth:2}]},options:baseOpts}))}
+function renderSecChart(){const el=document.getElementById('secChart');if(el)charts.push(new Chart(el,{type:'doughnut',data:{labels:['Critical','High','Medium','Low'],datasets:[{data:[3,2,4,3],backgroundColor:['#EF4444','#F97316','#F59E0B','#71717A'],borderColor:'#15171D',borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{position:'bottom',labels:{color:'#A1A1AA',boxWidth:10,font:{size:11},padding:14}}}}}))}
+function renderAnalyticsCharts(){const c1=document.getElementById('aChart1');if(c1)charts.push(new Chart(c1,{type:'line',data:{labels:Array.from({length:30},(_,i)=>i+1),datasets:[{label:'Commits',data:Array.from({length:30},()=>Math.floor(Math.random()*60+10)),borderColor:'#FF6A00',backgroundColor:'rgba(255,106,0,0.10)',fill:true,tension:.4,pointRadius:0,borderWidth:2}]},options:{...baseOpts,plugins:{legend:{display:false}}}}));const c2=document.getElementById('aChart2');if(c2)charts.push(new Chart(c2,{type:'bar',data:{labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],datasets:[{label:'Production',data:[4,6,5,7,8,2,3],backgroundColor:'#FF6A00',borderRadius:4},{label:'Preview',data:[12,15,10,18,14,6,8],backgroundColor:'#A78BFA',borderRadius:4}]},options:{...baseOpts,scales:{x:{...baseOpts.scales.x,stacked:true},y:{...baseOpts.scales.y,stacked:true}}}}))}
+
+// ---------- COMMAND PALETTE ----------
+let cmdkIdx=0, cmdkItems=[];
+function openCmdk(){const c=document.getElementById('cmdk');c.classList.remove('hidden');c.classList.add('flex');document.getElementById('cmdkInput').value='';document.getElementById('cmdkInput').focus();buildCmdkList();document.body.style.overflow='hidden'}
+function closeCmdk(){document.getElementById('cmdk').classList.add('hidden');document.getElementById('cmdk').classList.remove('flex');document.body.style.overflow=''}
+function buildCmdkList(){const input=document.getElementById('cmdkInput').value.toLowerCase();const list=document.getElementById('cmdkList');cmdkItems=NAV.filter(([k,l])=>l.toLowerCase().includes(input)||k.includes(input)).map(([k,l,i])=>({key:k,label:l,icon:i,action:()=>{closeCmdk();navigate(k)}}));cmdkItems.push({key:'quick',label:'Quick Create',icon:'plus',action:()=>{closeCmdk();openQuick()}});cmdkItems.push({key:'scan',label:'Scan Repositories',icon:'radar',action:()=>{closeCmdk();runRepoScan()}});cmdkItems.push({key:'deploy',label:'New Deployment',icon:'rocket',action:()=>{closeCmdk();newDeploy()}});cmdkItems.push({key:'workflow',label:'Run Workflow',icon:'play',action:()=>{closeCmdk();runWorkflow()}});cmdkItems.push({key:'mission',label:'New AI Mission',icon:'brain-circuit',action:()=>{closeCmdk();navigate('ai');setTimeout(()=>document.getElementById('missionTitle')?.focus(),100)}});cmdkIdx=0;renderCmdkList()}
+function renderCmdkList(){const list=document.getElementById('cmdkList');list.innerHTML=cmdkItems.map((item,i)=>`<button onclick="${item.action.toString().match(/\(\)\s*\{([^}]+)\}/)[1]}" class="cmdk-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm ${i===cmdkIdx?'bg-accent/15 text-accent':'text-stext hover:bg-surface2'} touch-target"><i data-lucide="${item.icon}" class="w-4 h-4 shrink-0"></i><span>${item.label}</span></button>`).join('');lucide.createIcons()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeCmdk();closeQuick();closeDrawer();closeBell();closeMobileSidebar()}if(e.key==='ArrowDown'&&!document.getElementById('cmdk').classList.contains('hidden')){e.preventDefault();cmdkIdx=Math.min(cmdkIdx+1,cmdkItems.length-1);renderCmdkList()}if(e.key==='ArrowUp'&&!document.getElementById('cmdk').classList.contains('hidden')){e.preventDefault();cmdkIdx=Math.max(cmdkIdx-1,0);renderCmdkList()}if(e.key==='Enter'&&!document.getElementById('cmdk').classList.contains('hidden')){e.preventDefault();cmdkItems[cmdkIdx]?.action()}})
+document.getElementById('cmdkInput')?.addEventListener('input',buildCmdkList)
+
+// ---------- ROUTER ----------
+function navigate(key){destroyCharts();closeMobileSidebar();closeBell();closeQuick();current=key;const item=NAV.find(n=>n[0]===key);document.getElementById('breadcrumb').innerHTML=`<i data-lucide="home" class="w-4 h-4"></i><i data-lucide="chevron-right" class="w-3.5 h-3.5"></i><span class="text-ptext font-medium">${item[1]}</span>`;document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.key===key));const content=document.getElementById('content');content.innerHTML=PAGES[key]();lucide.createIcons();window.scrollTo(0,0);updateBottomNavBadges()}
+
+// ---------- INIT ----------
+buildNav();navigate('command');
+lucide.createIcons();
+updateBottomNavBadges();
+
+// Touch gesture for sidebar swipe
+let touchStartX=0;
+document.addEventListener('touchstart',e=>{touchStartX=e.touches[0].clientX},{passive:true});
+document.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-touchStartX;if(isMobile()&&dx>80&&touchStartX<50)openMobileSidebar();if(isMobile()&&dx<-80)closeMobileSidebar()},{passive:true});
+</script>
+</body>
+</html>
