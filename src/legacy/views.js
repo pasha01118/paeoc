@@ -1,3 +1,4 @@
+import { cloudDraftsEnabled } from "../firebase/config";
 import {
   KPI,
   AGENTS,
@@ -139,6 +140,7 @@ ${demoNote()}
 <div><label for="missionPriority" class="text-xs text-stext mb-1.5 block">Priority</label><select id="missionPriority" class="w-full bg-surface2 border border-bdr rounded-lg px-3 py-2.5 text-sm outline-none touch-target"><option>Critical</option><option selected>High</option><option>Medium</option><option>Low</option></select></div></div>
 <div><label for="missionRepo" class="text-xs text-stext mb-1.5 block">Target Repository</label><select id="missionRepo" class="w-full bg-surface2 border border-bdr rounded-lg px-3 py-2.5 text-sm outline-none touch-target">${REPOS.map((r) => `<option>${r[0]}</option>`).join("")}</select></div>
 <button onclick="queueMission()" class="w-full inline-flex justify-center items-center gap-2 px-3.5 py-2.5 rounded-lg text-sm font-semibold bg-accent hover:bg-orange-600 text-white shadow-lg shadow-accent/20 touch-target"><i data-lucide="send" class="w-4 h-4"></i>Queue Mission</button>
+${cloudDraftsEnabled ? '<button id="openCloudDrafts" class="min-h-12 w-full rounded-lg border border-bdr px-3 py-2 text-sm font-semibold hover:bg-surface2">Cloud mission drafts</button>' : ""}
 <p class="text-[11px] text-mtext flex gap-1.5"><i data-lucide="shield-check" class="w-3.5 h-3.5 shrink-0 mt-0.5"></i>Critical actions always require human approval in this simulated queue.</p>
 </div></div>`)}</div>
 ${card(`<div class="p-5"><h3 class="font-semibold mb-1">AI Activity Monitor</h3><p class="text-xs text-mtext mb-4">Agent token throughput · simulated live feed</p><div class="chart-container h-[220px]"><canvas id="aiChart"></canvas></div></div>`, "lg:col-span-2")}

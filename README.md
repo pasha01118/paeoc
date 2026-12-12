@@ -206,3 +206,23 @@ The shipped milestones reflect the repository today. Proposed milestones describ
 Open an [issue](https://github.com/pasha01118/paeoc/issues) for a bug or proposal. Include the affected section, viewport, reproduction steps, and expected behavior. Before submitting a change, run the build and the checks above.
 
 Released under the [MIT License](LICENSE).
+
+## Firebase cloud mission drafts
+
+The Firebase integration stores AI Operations mission drafts in Cloud Firestore. Google sign-in identifies the owner. Open **AI Operations → Cloud mission drafts**, sign in, and use **Save current form**. Your latest 25 drafts can be loaded into the form or deleted. The **Queue Mission** action continues to run locally as a simulation. Drafts store the four mission fields and a server timestamp.
+
+### Set up a Firebase project
+
+1. Create a project on the [Firebase Spark plan](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans). Create a Cloud Firestore Standard database in production mode and leave billing disabled.
+2. Under **Authentication → Sign-in method**, enable **Google**. Add your deployment hostname under **Authentication → Settings → Authorized domains**. Add `localhost` for local Google sign-in if needed.
+3. Register a Firebase web app in **Project settings → General**. Copy `.env.example` to `.env.local` and fill it with the web app values. For a hosted build, configure the same four `NEXT_PUBLIC_FIREBASE_*` values before building. These are public web SDK settings. Keep service-account keys out of the browser and repository.
+4. Publish [`firestore.rules`](firestore.rules) in the Firestore **Rules** tab before enabling the app. Use a dedicated Firebase project for PAEOC. The rules only allow each signed-in user to create, list, read, or delete their own mission drafts, with bounded queries and validated fields.
+5. Restart `npm run dev` locally or rebuild the hosted app. The cloud-draft button appears when all four settings are present. If they are absent, the dashboard remains a local simulation.
+
+The integration uses point-in-time reads instead of a realtime listener. Firebase usage is subject to the [Firestore free quotas](https://firebase.google.com/docs/firestore/pricing). Use the Firebase console to monitor usage.
+
+To test the rules locally, run the Firestore emulator with Java 21 available:
+
+```bash
+npx firebase-tools@15.39.0 emulators:exec --only firestore --project demo-paeoc 'node --test tests/firestore.rules.test.mjs'
+```

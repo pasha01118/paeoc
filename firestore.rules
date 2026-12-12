@@ -1,0 +1,25 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function shortString(value) {
+      return value is string && value.size() > 0 && value.size() <= 160;
+    }
+
+    match /users/{uid}/missionDrafts/{draftId} {
+      allow get, delete: if isOwner(uid);
+      allow list: if isOwner(uid) && request.query.limit <= 25;
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasAll(['title', 'agent', 'repository', 'priority', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['title', 'agent', 'repository', 'priority', 'createdAt'])
+        && shortString(request.resource.data.title)
+        && shortString(request.resource.data.agent)
+        && shortString(request.resource.data.repository)
+        && request.resource.data.priority in ['Low', 'Medium', 'High', 'Critical']
+        && request.resource.data.createdAt == request.time;
+    }
+  }
+}
