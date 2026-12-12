@@ -255,3 +255,17 @@ test("remaining section actions stay within the simulated workspace", async ({ p
   await expect(page.getByLabel("Full Name", { exact: true })).toHaveValue("Simulated Analyst");
   expect(errors).toEqual([]);
 });
+
+test("AI Operations links to account and task pages, and the API rejects guests", async ({ page, request }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "AI Operations", exact: true }).click();
+  await page.getByRole("link", { name: "Sign in or manage account" }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole("heading", { name: "PAEOC sign-in" })).toBeVisible();
+  await page.getByRole("link", { name: "AI missions" }).click();
+  await expect(page).toHaveURL(/\/missions$/);
+  await expect(page.getByRole("heading", { name: "AI missions" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Draft a release summary" })).toHaveCount(0);
+  expect((await request.get("/api/missions")).status()).toBe(401);
+  expect((await request.post("/api/missions", { data: { notes: "Guest request" } })).status()).toBe(401);
+});

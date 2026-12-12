@@ -5,12 +5,14 @@
     "dev": "next dev --hostname 0.0.0.0",
     "build": "next build",
     "typecheck": "tsc --noEmit",
-    "test": "playwright test"
+    "test": "playwright test",
+    "start": "next start"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.2.8",
     "chart.js": "4.4.1",
     "firebase": "13.5.0",
+    "firebase-admin": "13.6.0",
     "lucide": "0.563.0",
     "next": "16.5.1",
     "react": "19.2.0",

@@ -18,7 +18,7 @@
 
 PAEOC brings source control, delivery, security, infrastructure, and agent operations into a single interface. Start in the **Command Center**, inspect a repository or pipeline, queue a simulated AI mission, and move to **Notifications & Approvals** to rehearse a human review.
 
-The responsive Next.js app ships as a static site. All repositories, missions, incidents, metrics, and integrations shown in the dashboard are fixtures. Supported actions update data in browser memory and reset on reload. Normal use requires no account, API key, backend, or database.
+The Next.js dashboard includes a public simulation and an optional signed-in AI missions workspace. Dashboard fixtures reset on reload. The AI workspace uses Firebase for identity and run history and OpenAI for release summaries when configured.
 
 > The animated SVG above is an illustration of the app. Select it to jump to the local launch instructions.
 
@@ -30,10 +30,9 @@ The responsive Next.js app ships as a static site. All repositories, missions, i
 | --- | --- | --- |
 | Git | Clone the repository | `git --version` |
 | Node.js **20.9+** and npm | Install, develop, and build | `node --version` and `npm --version` |
-| Python **3** | Serve the static export locally and run browser tests | `python3 --version` |
 | Chromium | Run the Playwright suite | Install through Playwright below |
 
-Use a supported Node.js LTS release that meets the minimum. On Windows, use Git Bash or WSL for the commands below. The Playwright configuration invokes `python3`, so make sure that command is available in the test environment.
+Use a supported Node.js LTS release that meets the minimum. On Windows, use Git Bash or WSL for the commands below.
 
 ### Install and run locally
 
@@ -53,19 +52,19 @@ Open [http://localhost:3000](http://localhost:3000/), or use the URL printed by 
 
 On a phone, use **Home**, **Missions**, **Repositories**, **Alerts**, and **More**. The last shortcut opens the full section list.
 
-### Build and serve the static site
+### Build and run the production server
 
 ```bash
 npm run build
-python3 -m http.server 8080 --bind 127.0.0.1 --directory out
+npm run start -- --hostname 127.0.0.1 --port 8080
 ```
 
-Open [http://127.0.0.1:8080](http://127.0.0.1:8080/). The `out/` folder includes `index.html` and `_next/` assets. For static hosting, publish the entire folder at the site root. The checked-in configuration uses root-relative asset paths, so a project subpath needs a corresponding rebuild with the correct Next.js base path.
+Open [http://127.0.0.1:8080](http://127.0.0.1:8080/). Deploy the repository as a Next.js project on Vercel or another host that supports the Node.js runtime.
 
 | Entry point | Use it for | Behavior |
 | --- | --- | --- |
 | `npm run dev` | Editing and iterating | Next.js development server |
-| `npm run build` then serve `out/` | Sharing or validating the current app | Static production export with bundled assets |
+| `npm run build` then `npm run start` | Sharing or validating the current app | Next.js production server with the authenticated mission API |
 | [`Index.html`](Index.html) | Inspecting the original prototype | Standalone historical version with CDN dependencies |
 
 ### Troubleshooting
@@ -73,7 +72,7 @@ Open [http://127.0.0.1:8080](http://127.0.0.1:8080/). The `out/` folder includes
 | Symptom | What to check |
 | --- | --- |
 | `npm ci` fails | Check the Node version and run from the folder containing `package-lock.json`. Read the first npm error before changing dependencies. |
-| Browser shows raw files or missing assets | Serve `out/` at the site root over HTTP and keep `_next/` beside `index.html`. |
+| Browser shows raw files or missing assets | Launch the built app with `npm run start` from the repository root. |
 | Port already in use | Close the other process or use another port for manual previews. The Playwright suite expects its own server on port 4184. |
 | Playwright cannot launch Chromium | Run `npx playwright install chromium`. On Linux, install browser system dependencies if Playwright reports missing libraries. |
 | Demo changes disappear after reload | Session mutations live in memory and reload restores the fixture data. |
@@ -161,9 +160,9 @@ Change its template in [`views.js`](src/legacy/views.js), reuse presentation hel
 </details>
 
 <details>
-<summary><strong>05 · What goes to a static host?</strong></summary>
+<summary><strong>05 · What does the production host run?</strong></summary>
 
-The contents of `out/` from `npm run build`. Charts, icons, styles, and fonts load from bundled assets.
+The Next.js production build runs the dashboard and the Node.js mission API. Charts, icons, styles, and fonts load from bundled assets.
 
 </details>
 
@@ -185,7 +184,7 @@ npx playwright install chromium
 npm test
 ```
 
-The [Playwright suite](tests/responsive.spec.ts) serves `out/` on loopback and covers eight viewport configurations plus three focused interaction tests. It checks all 17 sections, horizontal overflow, clipped controls, navigation clearance on phones, and representative simulation actions. Set `PAEOC_CHROMIUM` to a compatible Chromium executable when using an existing local install.
+The [Playwright suite](tests/responsive.spec.ts) starts Next.js on loopback and covers eight viewport configurations plus focused interaction and authentication-boundary tests. It checks all 17 sections, horizontal overflow, clipped controls, navigation clearance on phones, and representative simulation actions. Set `PAEOC_CHROMIUM` to a compatible Chromium executable when using an existing local install.
 
 The responsive frontend commit passed the production build, TypeScript check, and all 11 Chromium tests. Touch coverage uses browser emulation.
 
@@ -196,7 +195,7 @@ The shipped milestones reflect the repository today. Proposed milestones describ
 | Milestone | Status | Scope | Completion signal |
 | --- | --- | --- | --- |
 | Standalone prototype | Shipped | Original command-center mockup and fixture workflows | Prototype is preserved in `Index.html` |
-| Responsive Next.js dashboard | Shipped | 17 sections, adaptive navigation, static build, Chromium regression suite | Development and static preview commands work and the 11-test suite passes |
+| Responsive Next.js dashboard | Shipped | 17 sections, adaptive navigation, production build, Chromium regression suite | Development and production preview commands work and the dashboard regression suite passes |
 | Cross-browser demo hardening | Proposed next | Firefox and WebKit coverage, keyboard and focus review, clearer demo state transitions | Core workflows pass across browsers with no critical navigation or focus defects |
 | Typed workflow migration | Proposed | Move one vertical slice at a time into typed React components and explicit state transitions | Each migrated slice keeps interaction parity and passes responsive checks |
 | Optional persistent demo workspace | Proposed | Define an explicit save/reset model for sample data and evaluate persistence requirements | Save and reset behavior is predictable and isolated from any real systems |
@@ -226,3 +225,12 @@ To test the rules locally, run the Firestore emulator with Java 21 available:
 ```bash
 npx firebase-tools@15.39.0 emulators:exec --only firestore --project demo-paeoc 'node --test tests/firestore.rules.test.mjs'
 ```
+
+## Connect the AI missions workspace
+
+1. Enable Firebase Google sign-in and authorize the app hostname. See the Firebase setup above. The project support email may be visible on Google's sign-in screen.
+2. Configure server-side Firebase Application Default Credentials or put the credential JSON in the server-only `FIREBASE_SERVICE_ACCOUNT_JSON` variable. Use an identity scoped to this project's Firestore. The mission API verifies Firebase user tokens and uses the verified UID to scope data access.
+3. Set the server-only `OPENAI_API_KEY`, an accessible `OPENAI_MODEL`, and `PAEOC_AI_ALLOWED_UIDS` with the comma-separated Firebase UIDs allowed to use this API. The allowlist limits access to explicitly approved users. Login works before a UID is added, so an administrator can find it in the Firebase Authentication users list.
+4. Rebuild and open **AI Operations → Open AI missions**. Sign in at `/login`, paste release notes, and select **Draft a release summary**. The server stores the result and status in the signed-in user's mission history. Source notes are sent to OpenAI and are not written to Firestore by this feature. There is a limit of ten runs per user per UTC day.
+
+The server exposes `GET /api/missions` for private run history and `POST /api/missions` for the release summary task. Existing mission drafts are separate from run history. The other dashboard workflows still use the demo fixtures.
