@@ -10,7 +10,7 @@ type Section = { label: string; error?: string; rows?: { label: string; detail: 
 const statusNames = { todo: "To do", doing: "In progress", done: "Done", archived: "Archived" };
 const control = "min-h-12 rounded-lg border border-bdr bg-surface px-3 disabled:opacity-50";
 
-export default function Operations({ board }: { board: boolean }) {
+export default function Operations({ board, embedded = false, section }: { board: boolean; embedded?: boolean; section?: string }) {
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -78,9 +78,10 @@ export default function Operations({ board }: { board: boolean }) {
     }
   }
 
-  return <main className="mx-auto max-w-5xl space-y-5 px-4 py-10 sm:px-8">
-    <nav aria-label="Workspace" className="flex flex-wrap gap-4 text-violet"><Link href="/">Dashboard</Link><Link href="/login">Account</Link></nav>
-    <h1 className="text-2xl font-semibold">{board ? "Work board" : "GitHub activity"}</h1>
+  const Container = embedded ? "div" : "main";
+  return <Container className={embedded ? "space-y-5" : "mx-auto max-w-5xl space-y-5 px-4 py-10 sm:px-8"}>
+    {!embedded && <nav aria-label="Workspace" className="flex flex-wrap gap-4 text-violet"><Link href="/">Dashboard</Link><Link href="/login">Account</Link></nav>}
+    {!embedded && <h1 className="text-2xl font-semibold">{board ? "Work board" : "GitHub activity"}</h1>}
     {!cloudDraftsEnabled && <p>Workspace sign-in is awaiting project configuration.</p>}
     {cloudDraftsEnabled && ready && !user && <Link href="/login" className="text-violet underline">Sign in to continue</Link>}
     {cloudDraftsEnabled && !ready && !message && <p>Checking your session…</p>}
@@ -111,7 +112,7 @@ export default function Operations({ board }: { board: boolean }) {
       </ul>
     </>}
     {user && !board && <div className="grid gap-4 lg:grid-cols-2">
-      {sections.map(section => <section key={section.label} className="min-w-0 space-y-2 rounded-xl border border-bdr bg-surface p-4">
+      {sections.filter(item => !section || item.label === section).map(section => <section key={section.label} className="min-w-0 space-y-2 rounded-xl border border-bdr bg-surface p-4">
         <h2 className="text-lg font-semibold">{section.label}</h2>
         {section.error && <p>{section.error}</p>}
         {section.rows?.length === 0 && <p>No records returned by GitHub.</p>}
@@ -120,7 +121,7 @@ export default function Operations({ board }: { board: boolean }) {
         </li>)}</ul>
       </section>)}
     </div>}
-  </main>;
+  </Container>;
 }
 
 async function request(user: User, url: string, method = "GET", payload?: object) {

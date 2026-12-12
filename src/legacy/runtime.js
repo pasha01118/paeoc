@@ -37,6 +37,8 @@ import {
 import { PAGES, prRows, prCards, repoCards, repoList } from "./views";
 import { refreshIcons } from "./icons";
 
+let renderConnectedSection = null;
+
 let current = "command",
   missionFilter = "All";
 function updateSync() {
@@ -743,6 +745,7 @@ function buildCmdkList() {
       navigate(k);
     },
   }));
+  if (!renderConnectedSection) {
   cmdkItems.push({
     key: "quick",
     label: "Quick Create",
@@ -789,6 +792,7 @@ function buildCmdkList() {
       setTimeout(() => document.getElementById("missionTitle")?.focus(), 100);
     },
   });
+  }
   cmdkItems = cmdkItems.filter(
     (item) =>
       item.label.toLowerCase().includes(input) || item.key.includes(input),
@@ -824,7 +828,7 @@ function buildNav() {
         ([key, label, icon]) => `
     <button onclick="navigate('${key}')" data-key="${key}" class="nav-btn">
       <i data-lucide="${icon}"></i><span>${label}</span>
-      ${key === "ai" || key === "notif" ? '<span class="nav-count" aria-hidden="true"></span>' : ""}
+      ${!renderConnectedSection && (key === "ai" || key === "notif") ? '<span class="nav-count" aria-hidden="true"></span>' : ""}
     </button>`,
       )
       .join("") +
@@ -847,6 +851,7 @@ function updateNav() {
     "active",
     !primarySections.some(([key]) => key === current),
   );
+  if (renderConnectedSection) return;
   const counts = {
     ai: MISSIONS.filter((m) => m[4] === "running").length,
     notif: APPROVALS.length + unread,
@@ -953,16 +958,23 @@ function navigate(key, { preserveScroll = key === current } = {}) {
   const scrollTop = preserveScroll ? content.scrollTop : 0;
   destroyCharts();
   closeMobileSidebar(false);
-  closeBell();
-  closeQuick();
+  if (!renderConnectedSection) {
+    closeBell();
+    closeQuick();
+  }
   current = key;
   get("breadcrumb").textContent = section[1];
-  content.innerHTML = PAGES[key](missionFilter);
-  if (key === "repos") repositoryList = false;
-  if (key === "settings") restoreSettings();
-  refreshControls();
-  chartRenderers[key]?.();
-  updateSync();
+  if (renderConnectedSection) {
+    renderConnectedSection(key);
+    refreshIcons();
+  } else {
+    content.innerHTML = PAGES[key](missionFilter);
+    if (key === "repos") repositoryList = false;
+    if (key === "settings") restoreSettings();
+    refreshControls();
+    chartRenderers[key]?.();
+    updateSync();
+  }
   updateNav();
   content.scrollTop = scrollTop;
   if (!preserveScroll) content.focus({ preventScroll: true });
@@ -996,7 +1008,7 @@ function handleKeydown(event) {
   }
   if (event.key === "Escape" && !document.querySelector("dialog[open]")) {
     closeMobileSidebar();
-    if (!get("bellDrop").classList.contains("hidden")) {
+    if (get("bellDrop") && !get("bellDrop").classList.contains("hidden")) {
       closeBell();
       get("bellBtn").focus();
     }
@@ -1020,7 +1032,9 @@ function handleKeydown(event) {
   }
 }
 
-export function mountPAEOC() {
+/** @param {((key: import("../app/sections").SectionId) => void) | null} renderSection */
+export function mountPAEOC(renderSection = null) {
+  renderConnectedSection = renderSection;
   const listeners = new AbortController();
   const options = { signal: listeners.signal };
   const handlers = {
@@ -1088,6 +1102,7 @@ export function mountPAEOC() {
   const clock = setInterval(updateSync, 1000);
   return () => {
     listeners.abort();
+    renderConnectedSection = null;
     clearInterval(clock);
     destroyCharts();
     for (const handler of Object.keys(handlers)) delete window[handler];

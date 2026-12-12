@@ -1,25 +1,29 @@
 import { expect, test } from "@playwright/test";
+import { sections } from "../src/app/sections";
 
 for (const width of [320, 390, 768, 1280, 1440]) {
-  test("workspace navigation and width " + width, async ({ page }) => {
+  test("all dashboard sections at width " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 820 });
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "PAEOC workspace" })).toBeVisible();
-    await expect(page.getByText(/simulated data|deploy agent|queue mission/i)).toHaveCount(0);
-    for (const [name, path] of [
-      ["Work board", "/work"], ["GitHub activity", "/repository"],
-      ["AI missions", "/missions"], ["Sign in or manage account", "/login"],
-    ]) {
-      await page.getByRole("link", { name: new RegExp(name, "i") }).click();
-      await expect(page).toHaveURL(new RegExp(path + "$"));
-      await expect(page.locator("main h1")).toBeVisible();
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-      await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Command Center", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Account", exact: true }).first()).toBeVisible();
+    const nav = page.getByRole("navigation", { name: "Sections", exact: true });
+    for (const [, label] of sections) {
+      if (width < 768) await page.getByRole("button", { name: "More", exact: true }).click();
+      await nav.getByRole("button", { name: label, exact: true }).click();
+      await expect(page.getByRole("heading", { name: label, exact: true, level: 1 })).toBeVisible();
+      const size = await page.locator("#content").evaluate(element => ({ width: element.clientWidth, scroll: element.scrollWidth }));
+      expect(size.scroll).toBeLessThanOrEqual(size.width + 1);
     }
+    await expect(page.getByText(/12 members|Principal Engineer|Production Workspace/)).toHaveCount(0);
   });
 }
 
-test("workspace storage and integrations require authentication", async ({ request }) => {
+test("connected pages stay available and workspace APIs require sign-in", async ({ page, request }) => {
+  for (const [url, title] of [["/login", "PAEOC sign-in"], ["/work", "Work board"], ["/repository", "GitHub activity"], ["/missions", "AI missions"]]) {
+    await page.goto(url);
+    await expect(page.getByRole("heading", { name: title, exact: true, level: 1 })).toBeVisible();
+  }
   for (const url of ["/api/missions", "/api/tasks", "/api/repository"]) {
     const response = await request.get(url);
     expect(response.status()).toBe(401);

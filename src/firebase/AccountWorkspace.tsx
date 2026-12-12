@@ -20,7 +20,7 @@ async function requestMissions(user: User, body?: string) {
 }
 
 const button = "min-h-12 rounded-lg border border-bdr px-4 hover:bg-surface2 disabled:opacity-50";
-export default function AccountWorkspace({ missions = false }: { missions?: boolean }) {
+export default function AccountWorkspace({ missions = false, embedded = false }: { missions?: boolean; embedded?: boolean }) {
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -75,8 +75,14 @@ export default function AccountWorkspace({ missions = false }: { missions?: bool
       try {
         if (user) await signOut(auth);
         else await signInWithPopup(auth, new GoogleAuthProvider());
-      } catch {
-        throw new Error("Could not complete sign-in or sign-out. Check your connection and popup settings.");
+      } catch (error) {
+        const code = typeof error === "object" && error && "code" in error ? error.code : "";
+        if (code === "auth/operation-not-allowed") throw new Error("Google sign-in is disabled in Firebase. A workspace administrator must enable it.");
+        if (code === "auth/unauthorized-domain") throw new Error("This website is not authorized for Google sign-in in Firebase.");
+        if (code === "auth/popup-blocked") throw new Error("Your browser blocked the Google sign-in window. Allow popups for this site and try again.");
+        if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") throw new Error("The Google sign-in window was closed.");
+        if (code === "auth/network-request-failed") throw new Error("The connection to Firebase failed. Try again when you are online.");
+        throw new Error("Could not complete Google sign-in or sign-out.");
       }
     }, "Account request failed.");
   }
@@ -104,12 +110,13 @@ export default function AccountWorkspace({ missions = false }: { missions?: bool
     }, "Could not start the mission.");
   }
 
-  return <main className="mx-auto max-w-3xl space-y-5 px-4 py-10">
-    <nav aria-label="Workspace" className="flex gap-4 text-violet">
+  const Container = embedded ? "div" : "main";
+  return <Container className={embedded ? "space-y-5" : "mx-auto max-w-3xl space-y-5 px-4 py-10"}>
+    {!embedded && <nav aria-label="Workspace" className="flex gap-4 text-violet">
       <Link href="/">Dashboard</Link>
       <Link href={missions ? "/login" : "/missions"}>{missions ? "Account" : "AI missions"}</Link>
-    </nav>
-    <h1 className="text-2xl font-semibold">{missions ? "AI missions" : "PAEOC sign-in"}</h1>
+    </nav>}
+    {!embedded && <h1 className="text-2xl font-semibold">{missions ? "AI missions" : "PAEOC sign-in"}</h1>}
     <p role="status">{busy ? "Working…" : message}</p>
     {!cloudDraftsEnabled && <p>Google sign-in is awaiting project setup.</p>}
     {cloudDraftsEnabled && !ready && !message && <p>Checking session…</p>}
@@ -140,5 +147,5 @@ export default function AccountWorkspace({ missions = false }: { missions?: bool
         </article>)}
       </section>
     </>}
-  </main>;
+  </Container>;
 }
