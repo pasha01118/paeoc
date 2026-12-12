@@ -6,7 +6,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "PAEOC — Personal AI Engineering Operations Center",
   description:
-    "Personal AI Engineering Operations Center with simulated operational data.",
+    "Personal AI Engineering Operations Center with a private work board, GitHub activity, and AI missions.",
 };
 
 export const viewport: Viewport = {

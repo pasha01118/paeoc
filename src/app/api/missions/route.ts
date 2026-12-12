@@ -1,25 +1,9 @@
-import { getBackend } from "../../../server/firebase";
+import { authorize, respond } from "../../../server/access";
 import { generateReleaseSummary } from "../../../server/release-summary";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 45;
-
-const respond = (body: object, status = 200) =>
-  Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
-
-async function authorize(request: Request) {
-  const token = request.headers.get("Authorization")?.match(/^Bearer ([^\s]+)$/i)?.[1];
-  if (!token) return respond({ error: "Sign in to access AI missions." }, 401);
-  const allowed = new Set((process.env.PAEOC_AI_ALLOWED_UIDS ?? "").split(",").map(uid => uid.trim()).filter(Boolean));
-  if (!allowed.size) return respond({ error: "AI missions are awaiting administrator setup." }, 503);
-
-  const backend = getBackend();
-  const user = await backend.auth.verifyIdToken(token).catch(() => null);
-  if (!user) return respond({ error: "Sign in again to continue." }, 401);
-  if (!allowed.has(user.uid)) return respond({ error: "This account does not have AI mission access." }, 403);
-  return backend.db.collection("users").doc(user.uid);
-}
 
 function unexpected(error: unknown) {
   console.error("PAEOC mission request failed", error instanceof Error ? error.name : "UnknownError");
