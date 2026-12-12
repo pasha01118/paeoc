@@ -131,6 +131,10 @@ PAGES.ai = (missionFilter = "All") => {
   const running = MISSIONS.filter((m) => m[4] === "running").length;
   return `
 ${pageHeader("AI Operations", "Mission control for your autonomous AI engineering workforce.", btn("Mission History", "history", false, "document.getElementById('missionTableCard')?.scrollIntoView({behavior:'smooth'})") + btn("New Mission", "plus", true, "document.getElementById('missionTitle')?.focus();document.getElementById('newMissionCard')?.scrollIntoView({behavior:'smooth'})"))}
+<div class="mb-4 flex flex-wrap gap-3">
+<a href="/missions" class="inline-flex min-h-12 items-center rounded-lg border border-bdr px-3 text-violet">Open AI missions</a>
+<a href="/login" class="inline-flex min-h-12 items-center rounded-lg border border-bdr px-3 text-violet">Sign in or manage account</a>
+</div>
 ${demoNote()}
 <div class="kpi-grid grid gap-3 mb-5">${kpi("Total Missions", 140 + MISSIONS.length - 7, "target", "accent", "All time", "")}${kpi("Running", running, "play-circle", "violet", "Live now", "")}${kpi("Completed", MISSIONS.filter((m) => m[4] === "completed").length + 127, "check-circle", "ok", "95.7% rate", "")}${kpi("Failed", MISSIONS.filter((m) => m[4] === "failed").length + 3, "x-circle", "crit", "Auto-retried", "")}</div>
 <div class="grid card-grid gap-4 mb-4">
