@@ -38,3 +38,14 @@ npm test
 ```
 
 For a configured test project, sign in with two approved test accounts. Create or update a work item, reload, and verify only its owner sees it. Compare GitHub activity to the configured repository. Run one release summary and reopen the result. Separately verify that a signed-out request cannot call any workspace API.
+
+### Integration gallery
+
+Open **API & Integrations** in the dashboard or visit `/integrations`. The gallery includes built-in platform views and skills alongside setup guides for external plugins and MCP clients.
+
+| Platform | Server configuration | Workspace access |
+| --- | --- | --- |
+| GitHub | Set `PAEOC_GITHUB_REPOSITORY` to `owner/name`. Set `PAEOC_GITHUB_TOKEN` for private repositories or authenticated API access. A fine-grained token can be limited to the selected repository with read access to metadata, pull requests, Actions and deployments. The API also accepts a classic token. | Repository, open PR, workflow run and deployment views |
+| Vercel | Set `PAEOC_VERCEL_TOKEN` and `PAEOC_VERCEL_PROJECT_ID`. Set `PAEOC_VERCEL_TEAM_ID` for a team project. Choose the narrowest available token scope. | Recent production and preview deployments |
+
+Both platform views use the existing Firebase workspace authorization. Set `PAEOC_WORKSPACE_UIDS` to the permitted Firebase user IDs and configure Firebase Admin on the server. Store tokens as server environment variables in Vercel or `.env.local` for local development. Redeploy after changing hosted environment variables. MCP entries open the provider's setup guides for an external client.

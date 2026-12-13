@@ -6,11 +6,11 @@ import { onAuthStateChanged, type User } from "firebase/auth";
 import { cloudDraftsEnabled } from "./config";
 
 type Task = { id: string; title: string; state: string };
-type Section = { label: string; error?: string; rows?: { label: string; detail: string; url: string }[] };
+type Section = { label: string; error?: string; rows?: { label: string; detail: string; url?: string }[] };
 const statusNames = { todo: "To do", doing: "In progress", done: "Done", archived: "Archived" };
 const control = "min-h-12 rounded-lg border border-bdr bg-surface px-3 disabled:opacity-50";
 
-export default function Operations({ board, embedded = false, section }: { board: boolean; embedded?: boolean; section?: string }) {
+export default function Operations({ board, embedded = false, section, provider = "github" }: { board: boolean; embedded?: boolean; section?: string; provider?: "github" | "vercel" }) {
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -20,7 +20,7 @@ export default function Operations({ board, embedded = false, section }: { board
   const [sections, setSections] = useState<Section[]>([]);
   const current = useRef(0);
   const pending = useRef<{ id: string; title: string } | null>(null);
-  const endpoint = board ? "/api/tasks" : "/api/repository";
+  const endpoint = board ? "/api/tasks" : provider === "vercel" ? "/api/vercel" : "/api/repository";
 
   useEffect(() => {
     if (!cloudDraftsEnabled) return;
@@ -115,9 +115,12 @@ export default function Operations({ board, embedded = false, section }: { board
       {sections.filter(item => !section || item.label === section).map(section => <section key={section.label} className="min-w-0 space-y-2 rounded-xl border border-bdr bg-surface p-4">
         <h2 className="text-lg font-semibold">{section.label}</h2>
         {section.error && <p>{section.error}</p>}
-        {section.rows?.length === 0 && <p>No records returned by GitHub.</p>}
-        <ul>{section.rows?.map((row, index) => <li key={row.url + index} className="border-t border-bdr">
-          <a href={row.url} className="block min-h-12 break-words py-2 text-violet">{row.label}<span className="block text-sm text-stext">{row.detail}</span></a>
+        {section.rows?.length === 0 && <p>No records returned.</p>}
+        <ul>{section.rows?.map((row, index) => <li key={`${row.url ?? row.label}-${index}`} className="border-t border-bdr">
+          <div className="min-h-12 break-words py-2">
+            {row.url ? <a href={row.url} className="inline-flex min-h-12 items-center text-violet">{row.label}</a> : <span>{row.label}</span>}
+            <span className="block text-sm text-stext">{row.detail}</span>
+          </div>
         </li>)}</ul>
       </section>)}
     </div>}

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { mountPAEOC } from "../legacy/runtime";
 import AccountWorkspace from "../firebase/AccountWorkspace";
+import IntegrationGallery from "./integrations/IntegrationGallery";
 import Operations from "../firebase/Operations";
 import { sections, type SectionId } from "./sections";
 import { shell } from "./shell";
@@ -21,7 +22,6 @@ const availability: Partial<Record<SectionId, string>> = {
   agents: "The release-summary assistant is available under AI Operations.",
   security: "Security findings are unavailable until a security findings source is connected.",
   infra: "Infrastructure data is unavailable until an infrastructure provider is connected.",
-  api: "GitHub activity is available under Repositories when a repository is configured.",
   email: "Email is unavailable until a mail provider is connected.",
   docs: "Documentation generation is unavailable in this workspace.",
   analytics: "Analytics are unavailable until a reporting source is connected.",
@@ -49,14 +49,19 @@ function SectionContent({ section }: { section: SectionId }) {
     </section>
   </>;
   if (section === "ai" || section === "settings") return <AccountWorkspace embedded missions={section === "ai"} />;
+  if (section === "api") return <IntegrationGallery />;
+  if (section === "deploy") return <div className="space-y-5">
+    <Operations board={false} embedded provider="vercel" />
+    <Operations board={false} embedded section={repositorySections.deploy} />
+  </div>;
   if (section === "projects") return <Operations board embedded />;
   if (Object.hasOwn(repositorySections, section)) {
     return <Operations board={false} embedded section={repositorySections[section as keyof typeof repositorySections]} />;
   }
   return <div className="rounded-xl border border-bdr bg-surface p-5 text-stext">
     <p>{availability[section]}</p>
-    {(section === "agents" || section === "api") && <Link className="mt-3 inline-flex min-h-12 items-center text-violet"
-      href={section === "agents" ? "/missions" : "/repository"}>{section === "agents" ? "Open AI missions" : "Open GitHub activity"}</Link>}
+    {section === "agents" && <Link className="mt-3 inline-flex min-h-12 items-center text-violet"
+      href="/missions">Open AI missions</Link>}
   </div>;
 }
 
