@@ -33,3 +33,21 @@ test("connected pages stay available and workspace APIs require sign-in", async 
   expect((await request.post("/api/tasks", { data: { title: "Guest" } })).status()).toBe(401);
   expect((await request.patch("/api/tasks", { data: { state: "doing" } })).status()).toBe(401);
 });
+
+test("connected Command Center restores original landmarks with working actions", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 820 });
+  await page.goto("/");
+  const overview = page.getByRole("region", { name: "Workspace overview" });
+  await expect(overview.getByRole("button")).toHaveCount(8);
+  for (const heading of ["Operational Overview", "Activity Timeline", "AI Operations", "Engineering Performance"]) {
+    await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
+  }
+  const banner = page.getByRole("banner");
+  await expect(banner.getByRole("link", { name: "Quick Create work item" })).toHaveAttribute("href", "/work");
+  await expect(banner.getByRole("link", { name: "Account", exact: true })).toHaveAttribute("href", "/login");
+  await expect(banner.getByRole("button", { name: "Notifications" })).toHaveAttribute("onclick", "navigate('notif')");
+  await overview.getByRole("button", { name: /Open Pull Requests/ }).click();
+  await expect(page.getByRole("heading", { name: "Pull Requests", exact: true, level: 1 })).toBeVisible();
+  await banner.getByRole("button", { name: "Notifications" }).click();
+  await expect(page.getByRole("heading", { name: "Notifications & Approvals", exact: true, level: 1 })).toBeVisible();
+});
