@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { mountPAEOC } from "../legacy/runtime";
 import AccountWorkspace from "../firebase/AccountWorkspace";
+import ConnectedCommandCenter from "./ConnectedCommandCenter";
 import IntegrationGallery from "./integrations/IntegrationGallery";
 import Operations from "../firebase/Operations";
 import { sections, type SectionId } from "./sections";
@@ -28,26 +29,8 @@ const availability: Partial<Record<SectionId, string>> = {
   notif: "Notifications and approvals are unavailable until a source is connected.",
 };
 
-const shortcuts = [
-  ["Work board", "/work", "Capture, track, and archive your work."],
-  ["GitHub activity", "/repository", "Review pull requests, CI runs, and deployment records."],
-  ["AI missions", "/missions", "Generate release summaries and reopen saved runs."],
-  ["Account", "/login", "Sign in or manage your Google session."],
-];
-
-function SectionContent({ section }: { section: SectionId }) {
-  if (section === "command") return <>
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {shortcuts.map(([title, href, description]) => <Link href={href} key={href}
-        className="min-w-0 rounded-xl border border-bdr bg-surface p-5 hover:border-violet">
-        <h2 className="font-semibold">{title}</h2><p className="mt-2 text-sm text-stext">{description}</p>
-      </Link>)}
-    </div>
-    <section aria-label="Work board overview" className="mt-5 rounded-xl border border-bdr bg-surface p-5">
-      <h2 className="mb-3 font-semibold">Work board</h2>
-      <Operations board embedded />
-    </section>
-  </>;
+function SectionContent({ section, onNavigate }: { section: SectionId; onNavigate: (key: SectionId) => void }) {
+  if (section === "command") return <ConnectedCommandCenter onNavigate={onNavigate} />;
   if (section === "ai" || section === "settings") return <AccountWorkspace embedded missions={section === "ai"} />;
   if (section === "api") return <IntegrationGallery />;
   if (section === "deploy") return <div className="space-y-5">
@@ -68,18 +51,38 @@ function SectionContent({ section }: { section: SectionId }) {
 export default function ConnectedDashboard() {
   const container = useRef<HTMLDivElement>(null);
   const [target, setTarget] = useState<HTMLElement | null>(null);
+  const navigate = useRef<(key: SectionId) => void>(() => {});
   const [section, setSection] = useState<SectionId>("command");
 
   useEffect(() => {
     const root = container.current;
     if (!root) return;
     root.innerHTML = shell;
-    root.querySelector(".workspace-btn")?.parentElement?.remove();
-    root.querySelectorAll(".simulation-label,.phase-badge,.user-section,#bellBtn,#bellDrop,#quickCreateBtn,#quickModal,.profile-shortcut,[onclick=\"navigate('command')\"]")
+    const workspace = root.querySelector(".workspace-btn");
+    workspace?.setAttribute("onclick", "navigate('settings')");
+    const workspaceLabels = workspace?.querySelectorAll(".sb-label div");
+    if (workspaceLabels?.[0]) workspaceLabels[0].textContent = "Engineering Workspace";
+    if (workspaceLabels?.[1]) workspaceLabels[1].textContent = "Workspace settings";
+    const profile = root.querySelector(".user-section");
+    if (profile) profile.innerHTML = '<a href="/login" class="flex min-h-12 items-center gap-2 rounded-lg px-2 text-sm text-stext hover:bg-surface2" aria-label="Manage your account"><i data-lucide="user" class="h-5 w-5 shrink-0"></i><span class="sb-label">Manage account</span></a>';
+    root.querySelectorAll(".simulation-label,.phase-badge,#bellDrop,#quickModal")
       .forEach(element => element.remove());
-    const header = root.querySelector("header");
-    header?.insertAdjacentHTML("beforeend", '<a href="/work" class="hidden min-h-12 shrink-0 items-center rounded-lg bg-accent px-3 text-sm font-semibold text-black sm:inline-flex">Work board</a><a href="/login" class="inline-flex min-h-12 shrink-0 items-center rounded-lg border border-bdr px-3 text-sm text-violet">Account</a>');
+    const status = root.querySelector('header [onclick="navigate(\'command\')"]');
+    status?.querySelector(".pulse-dot")?.remove();
+    if (status?.lastElementChild) status.lastElementChild.textContent = "Workspace";
+    const bell = root.querySelector("#bellBtn");
+    bell?.setAttribute("onclick", "navigate('notif')");
+    bell?.removeAttribute("aria-controls");
+    bell?.removeAttribute("aria-expanded");
+    root.querySelector("#bellBadge")?.remove();
+    const create = root.querySelector("#quickCreateBtn");
+    create?.insertAdjacentHTML("beforebegin", '<a href="/work" aria-label="Quick Create work item" class="flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-white shadow-lg shadow-accent/20 touch-target"><i data-lucide="plus" class="h-4 w-4"></i><span class="hidden sm:inline">Quick Create</span></a>');
+    create?.remove();
+    const account = root.querySelector(".profile-shortcut");
+    account?.insertAdjacentHTML("beforebegin", '<a href="/login" aria-label="Account" class="inline-flex min-h-12 shrink-0 items-center gap-1 rounded-lg border border-bdr px-2 text-sm text-violet touch-target"><i data-lucide="user" class="h-4 w-4"></i><span class="hidden sm:inline">Account</span></a>');
+    account?.remove();
     const cleanup = mountPAEOC((key: SectionId) => setSection(key));
+    navigate.current = (key) => root.querySelector<HTMLButtonElement>(`#nav button[data-key="${key}"]`)?.click();
     setTarget(root.querySelector<HTMLElement>("#content"));
     return () => { cleanup(); root.replaceChildren(); };
   }, []);
@@ -88,8 +91,8 @@ export default function ConnectedDashboard() {
     <div ref={container} />
     {!target && <main className="p-5"><h1>Command Center</h1><p>Loading workspace…</p><Link href="/login">Account</Link></main>}
     {target && createPortal(<div>
-      <h1 className="mb-5 text-2xl font-semibold">{sections.find(([key]) => key === section)?.[1]}</h1>
-      <SectionContent key={section} section={section} />
+      {section !== "command" && <h1 className="mb-5 text-2xl font-semibold">{sections.find(([key]) => key === section)?.[1]}</h1>}
+      <SectionContent key={section} section={section} onNavigate={(key) => navigate.current(key)} />
     </div>, target)}
   </>;
 }
